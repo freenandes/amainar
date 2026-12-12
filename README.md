@@ -106,10 +106,11 @@ Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptur
 
 1. Read [AGENTS.md](AGENTS.md) for the conventions: it's written for coding agents but applies to people too.
 2. Work on one version at a time (see the roadmap); don't add code for later versions ahead of time.
-3. Before you commit: `scripts/build.sh --test` passes, `scripts/build.sh` builds cleanly, and you've tried the change in the running app.
-4. Add unit tests for pure logic (sorting, focus time, exclusions, parsing). Put that logic in `Core/` or keep it free of UI so it's testable.
-5. Keep the privacy rules: nothing leaves the Mac, no new network access without an explicit decision, no persisted screen text.
-6. Code, identifiers and commit messages in English. Commit messages: a short imperative subject, then why.
+3. Never commit to `main`: work on a branch and open a pull request, so `main` always works and any change can be undone by reverting its merge. (GitHub only enforces branch protection on private repos on paid plans, so this is a convention.)
+4. Before you open the pull request: `scripts/build.sh --test` passes, `scripts/build.sh` builds cleanly, and you've tried the change in the running app.
+5. Add unit tests for pure logic (sorting, focus time, exclusions, parsing). Put that logic in `Core/` or keep it free of UI so it's testable.
+6. Keep the privacy rules: nothing leaves the Mac, no new network access without an explicit decision, no persisted screen text.
+7. Code, identifiers and commit messages in English. Commit messages: a short imperative subject, then why.
 
 ## Roadmap
 
