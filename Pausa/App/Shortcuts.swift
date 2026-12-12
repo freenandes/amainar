@@ -1,0 +1,22 @@
+import Foundation
+import KeyboardShortcuts
+
+extension KeyboardShortcuts.Name {
+    /// Opens or closes the bird's-eye view. Default: ⌃⌥⌘P (three modifiers, so apps rarely use it).
+    static let togglePause = Self("togglePause", default: .init(.p, modifiers: [.control, .option, .command]))
+}
+
+enum ShortcutMigration {
+    private static let key = "migratedShortcutToControlOptionCommandP"
+    /// The first default (two modifiers).
+    private static let oldDefault = KeyboardShortcuts.Shortcut(.p, modifiers: [.control, .option])
+
+    /// Moves people still on the old default to the new one, once. A shortcut they chose is kept.
+    static func run(defaults: UserDefaults = .standard) {
+        guard !defaults.bool(forKey: key) else { return }
+        defaults.set(true, forKey: key)
+        if KeyboardShortcuts.getShortcut(for: .togglePause) == oldDefault {
+            KeyboardShortcuts.setShortcut(.init(.p, modifiers: [.control, .option, .command]), for: .togglePause)
+        }
+    }
+}

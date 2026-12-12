@@ -1,0 +1,70 @@
+import Foundation
+
+/// Append-only JSON Lines log in `~/Library/Application Support/Pausa/focus-log.jsonl`.
+/// One `FocusInterval` per line, so a focus switch never rewrites the whole file.
+actor FocusLogStore {
+    let fileURL: URL
+
+    init(fileURL: URL = FocusLogStore.defaultURL) {
+        self.fileURL = fileURL
+    }
+
+    static var defaultURL: URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return support.appending(path: "Pausa", directoryHint: .isDirectory).appending(path: "focus-log.jsonl")
+    }
+
+    private static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return encoder
+    }()
+
+    private static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }()
+
+    func append(_ interval: FocusInterval) throws {
+        var line = try Self.encoder.encode(interval)
+        line.append(0x0A) // newline
+
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: fileURL.path) {
+            try fm.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try line.write(to: fileURL, options: .atomic)
+            return
+        }
+        let handle = try FileHandle(forWritingTo: fileURL)
+        defer { try? handle.close() }
+        try handle.seekToEnd()
+        try handle.write(contentsOf: line)
+    }
+
+    /// Reads every interval; malformed lines are skipped.
+    func readAll() throws -> [FocusInterval] {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
+        let data = try Data(contentsOf: fileURL)
+        return data.split(separator: 0x0A).compactMap { try? Self.decoder.decode(FocusInterval.self, from: Data($0)) }
+    }
+
+    /// Rewrites the log without the given app's entries (used when an app is excluded).
+    func removeEntries(bundleID: String) throws {
+        let all = try readAll()
+        let kept = all.filter { $0.bundleID.lowercased() != bundleID.lowercased() }
+        guard kept.count != all.count else { return }
+        var data = Data()
+        for interval in kept {
+            data.append(try Self.encoder.encode(interval))
+            data.append(0x0A)
+        }
+        try data.write(to: fileURL, options: .atomic)
+    }
+
+    func deleteAll() throws {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        try FileManager.default.removeItem(at: fileURL)
+    }
+}
