@@ -65,6 +65,17 @@ KeyboardShortcuts, pinned to 2.4.0; keep it unless the user decides otherwise.
 - To try a build: quit only the running Pausa (find its pid with `pgrep -f 'build/Build/Products/Debug/Pausa.app'`), then `open build/Build/Products/Debug/Pausa.app`. Never kill other processes.
 - When a step needs the user (granting permissions, pressing the shortcut, checking something on screen), stop and say exactly what to do.
 - Commit or push only when the user asks.
+
+### Every change goes through a pull request
+
+Never commit to `main`. `main` must always build and work, so every change stays easy to review, and to undo
+by reverting one merge. GitHub can't enforce this on a private repo on the free plan, so it's on you:
+
+1. Start from an up-to-date `main` on a new branch: `git switch main && git pull && git switch -c <type>/<short-name>`
+   (types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`).
+2. Commit there, push the branch, and open a pull request with `gh pr create`: what changed, why, and how it was tested
+   (tests, signed build, what the user checked on screen).
+3. Don't merge it yourself. The user reviews and merges.
 - Write unit tests for pure logic. UI behaviour can be tested inside the app with real windows and `NSApp.postEvent` key events (synthetic mouse clicks don't hit-test reliably).
 
 ## Agent gotchas
