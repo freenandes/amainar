@@ -2,7 +2,7 @@ import SwiftUI
 
 struct OverlayView: View {
     let model: OverlayModel
-    /// e.g. "⌃⌥P", shown in the close hint.
+    /// e.g. "⌃⌥⌘P", shown in the close hint.
     var shortcut: String?
     var onSelect: (UUID) -> Void
     var onDismiss: () -> Void

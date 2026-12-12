@@ -1,0 +1,123 @@
+# Pausa
+
+A small macOS menu bar app for picking up where you left off.
+
+Switching between apps all day makes it easy to lose the thread. Press a shortcut and Pausa shows every open window at once, most recent first, with how long you spent in each and when you were last there. Click a window to go straight back to it.
+
+Everything stays on your Mac. Pausa makes no network connections.
+
+> **Status:** v0 (working prototype, no AI). "Pausa" is a working name.
+
+## What it does
+
+- **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**, Control-Option-Command-P) or click the menu bar icon. A full-screen view shows one card per open window, sorted by most recent focus rather than grouped by app.
+- **Each card shows** a thumbnail of the window, the app icon and name, the window title, the open document if the app reports one, the total focus time since Pausa started, and how long ago you were there.
+- **Barely started is set apart.** Windows you spent less than a minute in are dimmed, so you can ignore them without guilt.
+- **Back in one click.** Clicking a card closes the view, brings that app forward and raises that exact window, even on another desktop or minimised. Esc, the shortcut again, or a click on empty space closes the view.
+- **Every desktop.** Windows on other desktops (Spaces) appear too.
+- **Focus history** is recorded in the background from launch. It pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
+- **Privacy by default.** Never recorded or shown: password managers (1Password, Bitwarden, Keychain Access, Passwords), private and incognito browser windows, and Pausa itself. You can add any app to that list.
+
+## Using it
+
+On first launch, Pausa asks for two permissions and explains why:
+
+| Permission | Why | Without it |
+|---|---|---|
+| **Accessibility** | To see which window has focus, read window titles and raise a window when you click its card. | Pausa can't work. |
+| **Screen Recording** | To draw a thumbnail of each window. Thumbnails are kept in memory only, never saved. | Cards show the app icon instead. |
+
+Screen Recording takes effect after Pausa restarts; the setup window has a **Reopen Pausa** button.
+
+- **Left-click** the menu bar icon to open the view. **Right-click** (or Control-click) it for the menu: Pause, Settings…, Permissions…, Quit.
+- **Settings** opens from that menu or from the **Settings** button in the view (⌘, while the view is open). It holds: open at login, the shortcut, thumbnails on or off, the "Never recorded" list, and **Delete All History…**.
+- macOS shows its screen-recording indicator briefly whenever Pausa captures thumbnails. That happens only when you open the view, never in the background. Turn thumbnails off in Settings to avoid it entirely.
+
+## What's stored, and where
+
+| What | Where | Notes |
+|---|---|---|
+| Focus history | `~/Library/Application Support/Pausa/focus-log.jsonl` | One line per focus period: app, window title, document, start and end. Delete it from Settings. |
+| Settings | `defaults read dev.pausa.Pausa` | Shortcut, exclusions, thumbnails on/off. |
+| Thumbnails | Memory only | Gone when Pausa quits. |
+
+Nothing is sent anywhere.
+
+## Building
+
+Requirements: macOS 14 or later, Xcode 16 or later (Swift 6), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`), and an **Apple Development** signing certificate.
+
+1. Set `DEVELOPMENT_TEAM` in [`project.yml`](project.yml) to your own Apple team ID.
+2. Build:
+
+   ```bash
+   scripts/build.sh
+   ```
+
+3. Open `build/Build/Products/Debug/Pausa.app` and grant the permissions.
+
+Other modes:
+
+```bash
+scripts/build.sh --test    # run the unit tests (ad-hoc signed, separate build folder)
+scripts/build.sh --adhoc   # compile check only
+```
+
+The Xcode project is generated from `project.yml` on every build and isn't in git: change `project.yml`, never `Pausa.xcodeproj`. To work in Xcode, run `xcodegen generate` and open `Pausa.xcodeproj`.
+
+## What's in the repo
+
+```
+Pausa/
+  App/               app lifecycle, menu bar icon, shortcut, alerts, logging
+  ActivityTracker/   background focus recording and the focus log
+  WindowCatalog/     which windows exist, via the Accessibility API
+  ThumbnailService/  ScreenCaptureKit thumbnails and matching them to windows
+  OverlayController/ the bird's-eye view: panel, cards, returning to a window
+  Settings/          settings window, exclusions, shortcut field, login item
+  Onboarding/        the permissions/setup window
+  Core/              pure logic (formatting, focus stats, shortcut parsing, window fitting)
+  Resources/         Info.plist, entitlements
+PausaTests/          unit tests (Swift Testing), run inside the app
+scripts/build.sh     build and test entry point
+project.yml          XcodeGen project definition
+AGENTS.md            instructions for coding agents
+```
+
+### Dependencies
+
+One: [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus (MIT), for registering the global shortcut and storing it. It's pinned to exactly **2.4.0** because Pausa relies on one of its internal notification names. Its shortcut recorder field isn't used: Pausa has its own ([`ShortcutField`](Pausa/Settings/ShortcutField.swift)), because the library's field misbehaves on recent macOS. When Pausa is distributed, its MIT license requires shipping the library's copyright notice with the app.
+
+Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptureKit, ServiceManagement.
+
+## Worth knowing before you change things
+
+- **Always sign with the same identity.** macOS ties the Accessibility and Screen Recording permissions to the app's signature. An ad-hoc build (or a different team) is a "new app", and the permissions you granted stop applying. `scripts/build.sh --test` and `--adhoc` build into `build/adhoc/` so they never replace the signed app.
+- **No App Sandbox.** The Accessibility API doesn't work in the sandbox, so Pausa can't go on the Mac App Store. It's meant to be distributed directly, notarised.
+- **No private APIs.** Window matching between Accessibility and ScreenCaptureKit uses process, position, size and title only, never `_AXUIElementGetWindow` or similar.
+- **Accessibility only sees the current desktop.** Pausa remembers windows as you visit desktops. For desktops you haven't visited since launch it lists windows through ScreenCaptureKit, except browsers, whose private windows can only be recognised by title through Accessibility.
+- **The global shortcut is a standard macOS hotkey.** Pausa never reads your typing (no keyboard event tap). Consequences: keys that macOS or another app already uses never reach Pausa, and "secure keyboard input" (password fields, a stuck login window) blocks hotkeys for every app. Pausa warns about the latter in its menu and in Settings.
+- **macOS may refuse to bring a menu bar app forward.** Since macOS 14, activating an app is only a request. Pausa's windows are ordered to the front regardless ([`Foreground`](Pausa/App/Foreground.swift)), and the bird's-eye view is a non-activating panel, like Spotlight.
+- **Thumbnails trigger the screen-recording indicator**, so Pausa captures only when the view opens, and never writes them to disk.
+- **Diagnostics** go to the unified log: `/usr/bin/log show --last 10m --predicate 'subsystem == "dev.pausa.Pausa"'`. They never include what you type or window titles. (In zsh, plain `log` is a shell builtin; use `/usr/bin/log`.)
+- **Tests run inside the app** and share its settings domain, so tests that store anything use their own keys and clean up. Some tests drive real windows with simulated keypresses.
+
+## Contributing
+
+1. Read [AGENTS.md](AGENTS.md) for the conventions: it's written for coding agents but applies to people too.
+2. Work on one version at a time (see the roadmap); don't add code for later versions ahead of time.
+3. Before you commit: `scripts/build.sh --test` passes, `scripts/build.sh` builds cleanly, and you've tried the change in the running app.
+4. Add unit tests for pure logic (sorting, focus time, exclusions, parsing). Put that logic in `Core/` or keep it free of UI so it's testable.
+5. Keep the privacy rules: nothing leaves the Mac, no new network access without an explicit decision, no persisted screen text.
+6. Code, identifiers and commit messages in English. Commit messages: a short imperative subject, then why.
+
+## Roadmap
+
+- **v0** (now): menu bar, shortcut, focus logging, bird's-eye view with thumbnails, click to return, exclusions. No AI.
+- **v1:** text recognition on each thumbnail plus an on-device model (Apple Foundation Models, macOS 26) writes one plain sentence per window ("You were adjusting the pricing section"), loaded progressively.
+- **v2:** per-app detail: browser tabs, Claude Code sessions, Mail, VS Code; more detail when a card is expanded.
+- **v3:** a short narrative of the session and a suggested next step.
+
+## License
+
+[MIT](LICENSE).
