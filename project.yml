@@ -9,7 +9,8 @@ options:
 packages:
   KeyboardShortcuts:
     url: https://github.com/sindresorhus/KeyboardShortcuts
-    from: "2.0.0"
+    # Pinned: Pausa listens for one of its internal notifications (KeyboardShortcuts_shortcutByNameDidChange).
+    exactVersion: "2.4.0"
 
 settings:
   base:
