@@ -54,7 +54,7 @@ final class WindowCatalog {
     /// - Parameter pid: only this app's windows; nil for every app.
     func learnVisibleWindows(pid: pid_t? = nil) {
         guard AXIsProcessTrusted() else { return }
-        for app in regularApps() where pid == nil || app.processIdentifier == pid {
+        for app in regularApps() where (pid == nil || app.processIdentifier == pid) && !shouldIgnore(app.bundleIdentifier, nil) {
             for window in AX.standardWindows(ofAppWithPID: app.processIdentifier) {
                 _ = registry.id(for: window, pid: app.processIdentifier)
             }

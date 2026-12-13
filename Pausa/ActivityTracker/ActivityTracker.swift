@@ -145,7 +145,9 @@ final class ActivityTracker {
     private func currentTarget() -> Target? {
         guard AXIsProcessTrusted(),
               let app = NSWorkspace.shared.frontmostApplication,
-              app.processIdentifier != ProcessInfo.processInfo.processIdentifier
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+              // Excluded apps aren't observed or read at all, not just left out of the log.
+              !shouldIgnore(app.bundleIdentifier, nil)
         else {
             detachObserver()
             return nil

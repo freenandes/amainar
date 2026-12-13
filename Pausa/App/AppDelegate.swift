@@ -40,6 +40,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         catalog.shouldIgnore = shouldIgnore
         settings.onExcluded = { [weak self] bundleID in
             guard let self else { return }
+            // The cache isn't indexed by app; the next view recaptures what it may still show.
+            thumbnails.removeAll()
             Task { await self.tracker.forgetHistory(bundleID: bundleID) }
         }
 
