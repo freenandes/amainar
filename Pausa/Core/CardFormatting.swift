@@ -25,6 +25,13 @@ enum CardFormatting {
         return trimmed.isEmpty ? "Untitled window" : trimmed
     }
 
+    /// The label on the thumbnail: "Minimized", or "On this desktop" for windows you can see without switching
+    /// desktops. Windows on other desktops have none.
+    static func badge(isMinimized: Bool, isOnOtherDesktop: Bool) -> String? {
+        if isMinimized { return "Minimized" }
+        return isOnOtherDesktop ? nil : "On this desktop"
+    }
+
     /// A window as a menu item, like its card: "Google Chrome — Inbox", on one line, long titles ending in "…".
     /// Just "Claude" when the title is only the app's name, rather than saying it twice.
     static func menuTitle(_ cardTitle: String, appName: String, maxLength: Int = 60) -> String {

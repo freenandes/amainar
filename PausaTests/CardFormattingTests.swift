@@ -40,6 +40,12 @@ struct CardFormattingTests {
         #expect(CardFormatting.documentName("", title: "x") == nil)
     }
 
+    @Test func badgeMarksTheWindowsOnThisDesktop() {
+        #expect(CardFormatting.badge(isMinimized: false, isOnOtherDesktop: false) == "On this desktop")
+        #expect(CardFormatting.badge(isMinimized: false, isOnOtherDesktop: true) == nil)
+        #expect(CardFormatting.badge(isMinimized: true, isOnOtherDesktop: false) == "Minimized")
+    }
+
     @Test func menuTitleNamesTheAppOnOneLine() {
         #expect(CardFormatting.menuTitle("Inbox", appName: "Google Chrome") == "Google Chrome — Inbox")
         #expect(CardFormatting.menuTitle("Claude", appName: "Claude") == "Claude")
