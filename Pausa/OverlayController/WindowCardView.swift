@@ -101,9 +101,7 @@ struct WindowCardView: View {
     }
 
     private var badge: String? {
-        if card.isMinimized { return "Minimized" }
-        if card.isOnOtherDesktop { return "Other desktop" }
-        return nil
+        CardFormatting.badge(isMinimized: card.isMinimized, isOnOtherDesktop: card.isOnOtherDesktop)
     }
 
     /// The app, so the window is recognizable at a glance, then the title, the file name and the focus time.
