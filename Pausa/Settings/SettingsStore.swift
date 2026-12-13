@@ -44,11 +44,14 @@ final class SettingsStore {
         save()
     }
 
+    /// Puts back the default exclusions you removed. Apps you added stay excluded: dropping them here would
+    /// quietly start recording apps you chose to keep private.
     func restoreDefaults() {
-        let added = ExclusionList.defaultBundleIDs.filter { !exclusions.isExcluded(bundleID: $0) }
-        exclusions.bundleIDs = ExclusionList.defaultBundleIDs
+        let missing = ExclusionList.defaultBundleIDs.filter { !exclusions.isExcluded(bundleID: $0) }
+        guard !missing.isEmpty else { return }
+        missing.forEach { exclusions.add($0) }
         save()
-        added.forEach { onExcluded?($0) }
+        missing.forEach { onExcluded?($0) }
     }
 
     private func save() {

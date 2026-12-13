@@ -75,6 +75,7 @@ struct SettingsView: View {
                     addMenu
                     Spacer()
                     Button("Restore Defaults") { settings.restoreDefaults() }
+                        .help("Adds back the apps excluded by default. Apps you added stay excluded.")
                 }
             } header: {
                 Text("Never recorded")
