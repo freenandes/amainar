@@ -58,4 +58,25 @@ struct SettingsStoreTests {
             #expect(!SettingsStore(defaults: defaults).exclusions.isExcluded(bundleID: "com.example.chat"))
         }
     }
+
+    @Test func windowOrderAndInFocusFirstPersist() {
+        withDefaults { defaults in
+            let store = SettingsStore(defaults: defaults)
+            #expect(store.windowOrder == .recentlyOpened)
+            #expect(!store.inFocusFirst)
+
+            store.windowOrder = .firstOpened
+            store.inFocusFirst = true
+            let reloaded = SettingsStore(defaults: defaults)
+            #expect(reloaded.windowOrder == .firstOpened)
+            #expect(reloaded.inFocusFirst)
+        }
+    }
+
+    @Test func unknownStoredOrderFallsBackToDefault() {
+        withDefaults { defaults in
+            defaults.set("byColor", forKey: "windowOrder")
+            #expect(SettingsStore(defaults: defaults).windowOrder == .default)
+        }
+    }
 }

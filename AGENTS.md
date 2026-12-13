@@ -19,7 +19,7 @@ pause, see every open window with what you were doing there, go back.
 - **Cover every app from day one**, even if what Pausa says about it is rudimentary. Precision comes later.
 - **Progressive detail:** each card shows the basics at once and gets richer as more arrives.
 - **Plain language:** "You were adjusting the pricing section", not technical metadata.
-- **Separate half-done from barely-started:** little focus time is visually de-emphasized.
+- **Show where you left off:** the window you were last in on each desktop stays at full strength; the others are de-emphasized, however long you spent in them.
 - **Everything stays local.** No data leaves the Mac. No network access unless the user explicitly decides otherwise.
 - **Trust is the product:** default exclusions and clear control over what gets recorded.
 
@@ -39,10 +39,10 @@ pause, see every open window with what you were doing there, go back.
 ## Architecture (as built, v0)
 
 - **App/**: `AppDelegate` wires everything. `StatusItemController` (left-click pauses, right-click menu), `Shortcuts` (default ⌃⌥⌘P), `Foreground` (orders windows front even when macOS declines activation), `Confirmation` (destructive alerts as sheets: Cancel default, Esc cancels), `SecureInput`, `Log`.
-- **ActivityTracker/**: `NSWorkspace` app activation + `AXObserver` (focused window, main window, title) on the frontmost app + 2 s poll. Ends a focus period on idle (5 min), sleep, lock, screensaver and while the view is open. Appends JSON Lines to `~/Library/Application Support/Pausa/focus-log.jsonl` (actor `FocusLogStore`).
+- **ActivityTracker/**: `NSWorkspace` app activation + `AXObserver` (focused window, main window, title) on the frontmost app + 2 s poll. Ends a focus period on idle (5 min), sleep, lock, screensaver and while the view is open. Appends JSON Lines to `~/Library/Application Support/Pausa/focus-log.jsonl` (actor `FocusLogStore`). Keeps the windows in focus, one per desktop (`WindowsInFocus`): AX lists only the desktop on screen, so a window it lists on the same display shares the new window's desktop.
 - **WindowCatalog/**: AX only sees the current desktop, so `WindowRegistry` remembers AX elements as desktops are visited; windows on unvisited desktops come from ScreenCaptureKit only. `WindowRegistry` also holds the windows hidden from their card: by AX element, or by `CGWindowID` until AX first sees them (then the matching on-screen AX window takes over).
 - **ThumbnailService/**: `SCShareableContent` + `SCScreenshotManager` with `SCContentFilter(desktopIndependentWindow:)`, only while the view opens (every capture shows the recording indicator). `WindowMatcher` pairs windows; hidden windows take part as decoys so their picture can't go to another window. In-memory cache only.
-- **OverlayController/**: borderless full-screen non-activating `NSPanel` on all Spaces (like Spotlight); grid of cards sorted by most recent focus, each with a menu (hover button or right-click): Hide This Window, Always Exclude *app*; the header's "N hidden" menu shows hidden windows again; Esc, the shortcut or empty-space click closes; `WindowActivator` unminimizes, raises (`AXRaise`) and activates.
+- **OverlayController/**: borderless full-screen non-activating `NSPanel` on all Spaces (like Spotlight); grid of cards ordered by the header's choice (recently opened, most focus, first opened, where "opened" is the first focus Pausa recorded; `WindowOrder`, remembered in `SettingsStore`) with an optional "Currently in focus first"; only the windows in focus are at full strength; each card has a menu (hover button or right-click): Hide This Window, Always Exclude *app*; the header's "N hidden" menu shows hidden windows again; Esc, the shortcut or empty-space click closes; `WindowActivator` unminimizes, raises (`AXRaise`) and activates.
 - **Settings/**: grouped SwiftUI form in a window capped to its screen (`WindowFit`) that scrolls; `ShortcutField` replaces KeyboardShortcuts' recorder (buggy on recent macOS); `ExclusionList`, `SettingsStore` (UserDefaults), `LoginItem` (`SMAppService`).
 - **Onboarding/**: Accessibility and Screen Recording, each with a plain reason; shortcut field.
 - **Core/**: pure, unit-tested logic (focus stats, formatting, shortcut parsing/text, window fitting).
@@ -51,7 +51,7 @@ pause, see every open window with what you were doing there, go back.
 
 One version at a time; don't write code for later versions ahead of time.
 
-- **v0 (current):** menu bar, global shortcut, focus logging, grid sorted by recency, each card showing thumbnail, app icon and name, full title, file name and focus time; click to return; exclusions; hide a window or exclude its app from its card. Private browser windows aren't recognized (documented). No AI.
+- **v0 (current):** menu bar, global shortcut, focus logging, grid ordered by when windows were opened or by focus, the last window you were in on each desktop at full strength, each card showing thumbnail, app icon and name, full title, file name and focus time; click to return; exclusions; hide a window or exclude its app from its card. Private browser windows aren't recognized (documented). No AI.
 - **Before v1:** recognize incognito windows in Chromium browsers by asking each window's `mode` through AppleScript (needs the Automation permission), and keep them out like hidden windows.
 - **v1:** OCR of each thumbnail (Vision `VNRecognizeTextRequest`) → on-device model (Foundation Models, gated with `if #available(macOS 26, *)`) → one sentence per card, appearing when ready.
 - **v2:** per-app adapters behind a common `WindowAdapter` interface: browsers, handled fully by the browser extension (tabs, tab groups, private windows), Claude Code sessions (transcripts in `~/.claude/projects/`), Mail, VS Code; more detail on an expanded card.

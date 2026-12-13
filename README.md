@@ -2,7 +2,7 @@
 
 A small macOS menu bar app for picking up where you left off.
 
-Switching between apps all day makes it easy to lose the thread. Press a shortcut and Pausa shows every open window at once, most recent first, with how long you spent in each. Click a window to go straight back to it.
+Switching between apps all day makes it easy to lose the thread. Press a shortcut and Pausa shows every open window at once, with how long you spent in each and the last one you were in on each desktop set apart. Click a window to go straight back to it.
 
 Everything stays on your Mac. Pausa makes no network connections.
 
@@ -10,9 +10,9 @@ Everything stays on your Mac. Pausa makes no network connections.
 
 ## What it does
 
-- **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**, Control-Option-Command-P) or click the menu bar icon. A full-screen view shows one card per open window, sorted by most recent focus rather than grouped by app.
+- **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**, Control-Option-Command-P) or click the menu bar icon. A full-screen view shows one card per open window, not grouped by app. The header orders them by when each window was opened (newest or oldest first) or by most focus, and can put the windows in focus first. "Opened" means when Pausa first recorded you in the window, so the windows it hasn't recorded since it started come last.
 - **Each card shows** a thumbnail of the window, the app's icon and name, its full title, the open document's file name when the app reports one and the title doesn't already show it, and the total focus time since Pausa started.
-- **Barely started is set apart.** Windows you spent less than a minute in are dimmed, so you can ignore them without guilt.
+- **Where you left off stands out.** The window you were last in on each desktop is in focus and shown at full strength; every other window is dimmed, however long you spent in it. With five desktops in use, five cards stand out.
 - **Back in one click.** Clicking a card closes the view, brings that app forward and raises that exact window, even on another desktop or minimized. Esc, the shortcut again, or a click on empty space closes the view.
 - **Keep a window out.** Each card has a menu (the **…** button on hover, or right-click): **Hide This Window** takes it out of the view until it closes, stops recording it and forgets its focus time; **Always Exclude** *app* adds the app to the "Never recorded" list. While windows are hidden, the view's header says how many (**2 hidden**): click it and choose one to show it again.
 - **Every desktop.** Windows on other desktops (Spaces) appear too.

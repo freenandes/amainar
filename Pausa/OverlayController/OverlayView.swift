@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct OverlayView: View {
-    let model: OverlayModel
+    @Bindable var model: OverlayModel
     /// e.g. "⌃⌥⌘P", shown in the close hint.
     var shortcut: String?
     var onSelect: (UUID) -> Void
@@ -31,6 +31,7 @@ struct OverlayView: View {
                                 WindowCardView(
                                     card: card,
                                     thumbnail: model.thumbnails[card.id],
+                                    isFaded: model.isFaded(card),
                                     action: { onSelect(card.id) },
                                     onHide: { onHide(card.id) },
                                     onExcludeApp: { onExcludeApp(card.id) }
@@ -56,10 +57,22 @@ struct OverlayView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Where were you?")
                     .font(.system(size: 28, weight: .semibold))
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(subtitle)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(subtitle)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                        if model.cards.count > 1 {
+                            orderMenu
+                        }
+                    }
+                    if model.cards.count > 1 {
+                        Toggle("Currently in focus first", isOn: $model.inFocusFirst)
+                            .toggleStyle(.checkbox)
+                            .font(.callout)
+                            .fixedSize()
+                            .help("Show the last window you were in on each desktop first, whatever the order.")
+                    }
                     if !model.hiddenCards.isEmpty {
                         hiddenMenu
                     }
@@ -78,6 +91,26 @@ struct OverlayView: View {
                 .help("Pausa Settings (⌘,)")
             }
         }
+    }
+
+    /// Completes "18 windows ordered by …".
+    private var orderMenu: some View {
+        Menu {
+            Picker("Order", selection: $model.order) {
+                ForEach(WindowOrder.allCases) { order in
+                    Text(order.label).tag(order)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            Text(model.order.label)
+                .font(.callout)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.bordered)
+        .fixedSize()
+        .help("How the windows are ordered")
     }
 
     /// Windows hidden from their card stay listed here until they close: pick one to show it again.
@@ -123,7 +156,7 @@ struct OverlayView: View {
         switch model.cards.count {
         case 0: model.hiddenCards.isEmpty ? "No open windows" : "No windows shown"
         case 1: "1 window"
-        default: "\(model.cards.count) windows · most recent first"
+        default: "\(model.cards.count) windows ordered by"
         }
     }
 

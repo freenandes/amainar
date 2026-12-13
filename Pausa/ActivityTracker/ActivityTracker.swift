@@ -1,7 +1,8 @@
 import AppKit
 import ApplicationServices
 
-/// Records which window has focus, continuously, from launch.
+/// Records which window has focus, continuously, from launch, and keeps the windows in focus: the window you
+/// were last in on each desktop.
 ///
 /// Sources: app activation (NSWorkspace), AXObserver on the frontmost app (focused window
 /// and title changes) and a 2 s poll as a safety net. Focus stops counting on sleep, lock,
@@ -30,6 +31,9 @@ final class ActivityTracker {
     private let store: FocusLogStore
     private(set) var intervals: [FocusInterval] = []
     private var open: (target: Target, start: Date)?
+    /// The window you were last in on each desktop (`WindowsInFocus`). Pausa coming forward, when you click its
+    /// menu bar icon, isn't a window: it leaves them as they were.
+    private(set) var windowsInFocus: Set<UUID> = []
 
     private var observer: AXObserver?
     private var observedPID: pid_t?
@@ -111,6 +115,7 @@ final class ActivityTracker {
 
     func deleteAllHistory() async {
         intervals.removeAll()
+        windowsInFocus = open.map { [$0.target.windowID] } ?? []
         if let current = open {
             open = (current.target, .now)
         }
@@ -136,6 +141,7 @@ final class ActivityTracker {
         closeOpen(at: now)
         if let target {
             open = (target, now)
+            noteFocus(on: target)
         }
     }
 
@@ -181,6 +187,41 @@ final class ActivityTracker {
             title: AX.string(window, kAXTitleAttribute) ?? "",
             document: AX.string(window, kAXDocumentAttribute)
         )
+    }
+
+    /// `target` is now the window in focus on its desktop. Accessibility lists only the windows of the desktop
+    /// on screen (on every display), so the windows in focus it lists on the same display share its desktop;
+    /// the others are on desktops you've left, and stay in focus there.
+    private func noteFocus(on target: Target) {
+        var listed: [pid_t: [AXUIElement]] = [:]
+        func isListed(_ element: AXUIElement, pid: pid_t) -> Bool {
+            let windows = listed[pid] ?? AX.standardWindows(ofAppWithPID: pid)
+            listed[pid] = windows
+            return windows.contains { CFEqual($0, element) }
+        }
+        // Right after a switch of desktop, Accessibility may still list the old one. Until it lists this window,
+        // it can't tell which windows share its desktop, so the others stay as they are.
+        guard isListed(target.element, pid: target.pid) else {
+            windowsInFocus.insert(target.windowID)
+            return
+        }
+        let display = Self.display(of: target.element)
+        windowsInFocus = WindowsInFocus.focus(target.windowID, in: windowsInFocus) { id in
+            guard let entry = registry.entry(for: id), AX.isAlive(entry.element) else { return true } // closed
+            guard isListed(entry.element, pid: entry.pid) else { return false }
+            let other = Self.display(of: entry.element)
+            return display == nil || other == nil || display == other
+        }
+    }
+
+    /// The display a window is mostly on (its center), for Macs where each display has its own desktops.
+    private static func display(of window: AXUIElement) -> CGDirectDisplayID? {
+        guard let frame = AX.frame(window) else { return nil }
+        var display = CGDirectDisplayID()
+        var count: UInt32 = 0
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        guard CGGetDisplaysWithPoint(center, 1, &display, &count) == .success, count > 0 else { return nil }
+        return display
     }
 
     private func closeOpen(at end: Date) {

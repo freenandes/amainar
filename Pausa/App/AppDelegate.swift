@@ -98,8 +98,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let now = Date.now
-        // Time spent looking at the view isn't focus on any window.
+        // Catch a change of window the 2 s poll hasn't seen yet, then stop counting:
+        // time spent looking at the view isn't focus on any window.
+        tracker.refresh(now: now)
         tracker.suspend(Self.overlaySuspension)
+        let windowsInFocus = tracker.windowsInFocus
+        Log.overlay.notice("windows in focus: \(windowsInFocus.count, privacy: .public)")
         let snapshot = catalog.snapshot()
         thumbnails.retainOnly(registry.knownIDs.subtracting(registry.hiddenIDs))
         if !settings.showThumbnails { thumbnails.removeAll() }
@@ -111,11 +115,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             !AXIsProcessTrusted() ? .needsAccessibility
             : (settings.showThumbnails && !thumbnails.hasPermission ? .thumbnailsOff : nil)
         let model = OverlayModel(
-            cards: Self.sorted(snapshot.windows.map { WindowCard(window: $0, focus: focus[$0.id]) }),
+            cards: snapshot.windows.map { WindowCard(window: $0, focus: focus[$0.id]) },
             thumbnails: cachedThumbnails(for: snapshot.windows),
             notice: notice,
-            hiddenCards: snapshot.hidden.map { WindowCard(window: $0, focus: nil) }
+            hiddenCards: snapshot.hidden.map { WindowCard(window: $0, focus: nil) },
+            order: settings.windowOrder,
+            inFocusFirst: settings.inFocusFirst,
+            windowsInFocus: windowsInFocus
         )
+        model.onOrderChange = { [settings] order, inFocusFirst in
+            settings.windowOrder = order
+            settings.inFocusFirst = inFocusFirst
+        }
 
         overlay.show(OverlayView(
             model: model,
@@ -160,7 +171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let extras = screenCaptureOnly.shown
         if !extras.isEmpty {
             for window in extras { shownWindows[window.id] = window }
-            model.cards = Self.sorted(model.cards + extras.map { WindowCard(window: $0, focus: nil) })
+            model.addCards(extras.map { WindowCard(window: $0, focus: nil) })
             model.thumbnails.merge(cachedThumbnails(for: extras)) { current, _ in current }
         }
 
@@ -180,17 +191,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func cachedThumbnails(for windows: [CatalogWindow]) -> [UUID: CGImage] {
         guard settings.showThumbnails else { return [:] }
         return Dictionary(uniqueKeysWithValues: windows.compactMap { w in thumbnails.cachedImage(for: w.id).map { (w.id, $0) } })
-    }
-
-    private static func sorted(_ cards: [WindowCard]) -> [WindowCard] {
-        FocusStats.sortedByRecency(
-            cards,
-            lastFocus: { $0.focus?.lastFocus },
-            tieBreaker: { a, b in
-                let byApp = a.appName.localizedStandardCompare(b.appName)
-                return byApp == .orderedSame ? a.title.localizedStandardCompare(b.title) == .orderedAscending : byApp == .orderedAscending
-            }
-        )
     }
 
     private func returnTo(_ id: UUID) {
@@ -240,7 +240,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         newlyHidden.remove(id)
         shownWindows[id] = window
-        model.showHiddenCard(id, order: Self.sorted)
+        model.showHiddenCard(id)
         captureThumbnail(of: window, into: model)
         Log.overlay.notice("hidden window shown again")
     }
