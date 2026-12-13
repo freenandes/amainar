@@ -7,6 +7,8 @@ struct OverlayView: View {
     var onSelect: (UUID) -> Void
     var onHide: (UUID) -> Void
     var onExcludeApp: (UUID) -> Void
+    var onShowHidden: (UUID) -> Void
+    var onShowAllHidden: () -> Void
     var onDismiss: () -> Void
     var onOpenSettings: () -> Void
     var onOpenSetup: () -> Void
@@ -54,9 +56,14 @@ struct OverlayView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Where were you?")
                     .font(.system(size: 28, weight: .semibold))
-                Text(subtitle)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(subtitle)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    if !model.hiddenCards.isEmpty {
+                        hiddenMenu
+                    }
+                }
             }
             Spacer()
             HStack(alignment: .firstTextBaseline, spacing: 16) {
@@ -71,6 +78,26 @@ struct OverlayView: View {
                 .help("Pausa Settings (⌘,)")
             }
         }
+    }
+
+    /// Windows hidden from their card stay listed here until they close: pick one to show it again.
+    private var hiddenMenu: some View {
+        Menu {
+            ForEach(model.hiddenCards.sorted { $0.listName.localizedStandardCompare($1.listName) == .orderedAscending }) { card in
+                Button(card.listName) { onShowHidden(card.id) }
+            }
+            if model.hiddenCards.count > 1 {
+                Divider()
+                Button("Show All", action: onShowAllHidden)
+            }
+        } label: {
+            Label("\(model.hiddenCards.count) hidden", systemImage: "eye.slash")
+                .font(.callout)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.borderless)
+        .fixedSize()
+        .help("Windows you hid. Choose one to show it again.")
     }
 
     private var subtitle: String {

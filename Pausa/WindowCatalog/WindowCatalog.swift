@@ -29,9 +29,9 @@ struct CatalogWindow: Identifiable {
 
 struct CatalogSnapshot {
     var windows: [CatalogWindow] = []
-    /// Windows hidden from their card, which must never be shown or captured. Kept only so
-    /// thumbnail matching can't hand their picture to another window.
-    var hidden: [WindowMatcher.Window] = []
+    /// Windows hidden from their card: never shown as cards or captured. Listed so they can be shown again,
+    /// and so thumbnail matching can't hand their picture to another window.
+    var hidden: [CatalogWindow] = []
 }
 
 /// Enumerates open windows of regular apps across desktops, using public APIs only:
@@ -88,13 +88,13 @@ final class WindowCatalog {
     }
 
     /// Windows on desktops not visited since Pausa started: only ScreenCaptureKit lists them.
-    func screenCaptureOnlyWindows(in content: SCShareableContent, claimed: Set<CGWindowID>) -> [CatalogWindow] {
+    /// `hidden` are the ones hidden from their card.
+    func screenCaptureOnlyWindows(in content: SCShareableContent, claimed: Set<CGWindowID>) -> (shown: [CatalogWindow], hidden: [CatalogWindow]) {
         registry.retainHiddenScreenCaptureWindows(Set(content.windows.map(\.windowID)))
-        var result: [CatalogWindow] = []
+        var result: (shown: [CatalogWindow], hidden: [CatalogWindow]) = ([], [])
         var kept = Set<CGWindowID>()
         for window in content.windows
-        where window.windowLayer == 0 && !window.isOnScreen && window.isActive && !claimed.contains(window.windowID)
-            && !registry.isHidden(screenCaptureWindow: window.windowID) {
+        where window.windowLayer == 0 && !window.isOnScreen && window.isActive && !claimed.contains(window.windowID) {
             guard let pid = window.owningApplication?.processID, pid != ownPID,
                   let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular,
                   let title = window.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
@@ -103,7 +103,7 @@ final class WindowCatalog {
             else { continue }
 
             kept.insert(window.windowID)
-            result.append(CatalogWindow(
+            let catalogWindow = CatalogWindow(
                 id: registry.id(forScreenCaptureWindow: window.windowID),
                 element: nil,
                 pid: pid,
@@ -117,7 +117,12 @@ final class WindowCatalog {
                 isAppHidden: app.isHidden,
                 isOnOtherDesktop: true,
                 screenCaptureWindowID: window.windowID
-            ))
+            )
+            if registry.isHidden(screenCaptureWindow: window.windowID) {
+                result.hidden.append(catalogWindow)
+            } else {
+                result.shown.append(catalogWindow)
+            }
         }
         registry.retainScreenCaptureWindows(kept)
         return result
@@ -153,7 +158,7 @@ final class WindowCatalog {
             isOnOtherDesktop: onOtherDesktop && !isMinimized
         )
         if registry.isHidden(id) {
-            result.hidden.append(window.matcherWindow)
+            result.hidden.append(window)
         } else {
             result.windows.append(window)
         }

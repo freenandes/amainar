@@ -23,10 +23,27 @@ struct OverlayModelTests {
 
     @Test func excludingAnAppRemovesAllItsCards() {
         let cards = [card("com.google.Chrome"), card("com.apple.Notes"), card("com.google.chrome")]
-        let model = OverlayModel(cards: cards, thumbnails: [:], notice: nil)
+        let hidden = card("com.google.Chrome")
+        let model = OverlayModel(cards: cards, thumbnails: [:], notice: nil, hiddenCards: [hidden])
         let removed = model.removeCards(ofApp: "com.google.Chrome")
-        #expect(removed == [cards[0].id, cards[2].id])
+        #expect(removed == [cards[0].id, cards[2].id, hidden.id])
         #expect(model.cards.map(\.id) == [cards[1].id])
+        #expect(model.hiddenCards.isEmpty)
+    }
+
+    @Test func aHiddenCardCanBeShownAgain() throws {
+        let cards = [card("com.example.a", title: "A"), card("com.example.b", title: "B")]
+        let image = try #require(CGImage.blank)
+        let model = OverlayModel(cards: cards, thumbnails: [cards[0].id: image], notice: nil)
+
+        model.hideCard(cards[0].id)
+        #expect(model.cards.map(\.id) == [cards[1].id])
+        #expect(model.hiddenCards.map(\.id) == [cards[0].id])
+        #expect(model.thumbnails[cards[0].id] == nil) // no picture of a hidden window is kept
+
+        model.showHiddenCard(cards[0].id) { $0.sorted { $0.title < $1.title } }
+        #expect(model.cards.map(\.id) == cards.map(\.id))
+        #expect(model.hiddenCards.isEmpty)
     }
 
     @Test func appsWithoutABundleIDCantBeExcluded() {

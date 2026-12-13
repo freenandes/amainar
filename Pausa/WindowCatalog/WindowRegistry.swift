@@ -81,6 +81,14 @@ final class WindowRegistry {
         hiddenScreenCaptureWindows.insert(windowID)
     }
 
+    func unhide(_ id: UUID) {
+        hiddenIDs.remove(id)
+    }
+
+    func unhide(screenCaptureWindow windowID: CGWindowID) {
+        hiddenScreenCaptureWindows.remove(windowID)
+    }
+
     func isHidden(_ id: UUID) -> Bool {
         hiddenIDs.contains(id)
     }

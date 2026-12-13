@@ -8,6 +8,8 @@ struct WindowCard: Identifiable {
     let appName: String
     let appIcon: NSImage?
     let title: String
+    /// "Google Chrome — Inbox": how the window is named in the list of hidden ones.
+    let listName: String
     let documentName: String?
     let focus: WindowFocus?
     let isMinimized: Bool
@@ -22,6 +24,7 @@ struct WindowCard: Identifiable {
         appName = window.appName
         appIcon = window.appIcon
         title = CardFormatting.title(window.title)
+        listName = CardFormatting.listName(window.title, appName: window.appName)
         documentName = CardFormatting.documentName(window.document, title: window.title)
         self.focus = focus
         isMinimized = window.isMinimized
@@ -40,25 +43,42 @@ final class OverlayModel {
     var cards: [WindowCard]
     var thumbnails: [UUID: CGImage]
     var notice: Notice?
+    /// Windows hidden from their card, listed in the header so they can be shown again.
+    var hiddenCards: [WindowCard]
 
-    init(cards: [WindowCard], thumbnails: [UUID: CGImage], notice: Notice?) {
+    init(cards: [WindowCard], thumbnails: [UUID: CGImage], notice: Notice?, hiddenCards: [WindowCard] = []) {
         self.cards = cards
         self.thumbnails = thumbnails
         self.notice = notice
+        self.hiddenCards = hiddenCards
     }
 
     /// Takes cards off the grid, with their thumbnails.
     func removeCards(_ ids: Set<UUID>) {
         cards.removeAll { ids.contains($0.id) }
+        hiddenCards.removeAll { ids.contains($0.id) }
         for id in ids { thumbnails[id] = nil }
     }
 
-    /// Takes every card of an app off the grid; returns their IDs.
+    /// Takes every card of an app off the grid and out of the hidden list; returns their IDs.
     @discardableResult
     func removeCards(ofApp bundleID: String) -> Set<UUID> {
         guard !bundleID.isEmpty else { return [] }
-        let ids = Set(cards.filter { $0.bundleID.caseInsensitiveCompare(bundleID) == .orderedSame }.map(\.id))
+        let ids = Set((cards + hiddenCards).filter { $0.bundleID.caseInsensitiveCompare(bundleID) == .orderedSame }.map(\.id))
         removeCards(ids)
         return ids
+    }
+
+    /// Moves a card from the grid to the hidden list, without its thumbnail.
+    func hideCard(_ id: UUID) {
+        guard let index = cards.firstIndex(where: { $0.id == id }) else { return }
+        hiddenCards.append(cards.remove(at: index))
+        thumbnails[id] = nil
+    }
+
+    /// Moves a hidden card back to the grid, in `order`.
+    func showHiddenCard(_ id: UUID, order: ([WindowCard]) -> [WindowCard]) {
+        guard let index = hiddenCards.firstIndex(where: { $0.id == id }) else { return }
+        cards = order(cards + [hiddenCards.remove(at: index)])
     }
 }

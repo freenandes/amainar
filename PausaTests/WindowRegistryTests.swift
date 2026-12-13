@@ -28,6 +28,17 @@ struct WindowRegistryTests {
         #expect(registry.hiddenIDs.isEmpty)
     }
 
+    @Test func hiddenWindowsCanBeShownAgain() {
+        let registry = registry(candidates: [])
+        let id = registry.id(for: AXUIElementCreateApplication(90_009), pid: 90_009)
+        registry.hide(id)
+        registry.hide(screenCaptureWindow: 42)
+        registry.unhide(id)
+        registry.unhide(screenCaptureWindow: 42)
+        #expect(!registry.isHidden(id))
+        #expect(!registry.isHidden(screenCaptureWindow: 42))
+    }
+
     /// Hidden while only ScreenCaptureKit saw it; then you visit its desktop and Accessibility sees it.
     @Test func windowHiddenOnAnotherDesktopStaysHiddenOnceVisited() {
         let registry = registry(candidates: [.init(windowID: 42, pid: 90_003, title: "Docs", frame: frame, isOnScreen: true)])

@@ -25,6 +25,13 @@ enum CardFormatting {
         return trimmed.isEmpty ? "Untitled window" : trimmed
     }
 
+    /// A window named in a list of several apps' windows: "Google Chrome — Inbox", shortened to one line.
+    static func listName(_ title: String, appName: String, maxTitleLength: Int = 60) -> String {
+        let trimmed = self.title(title)
+        let short = trimmed.count > maxTitleLength ? String(trimmed.prefix(maxTitleLength - 1)) + "…" : trimmed
+        return "\(appName) — \(short)"
+    }
+
     /// File name from `kAXDocumentAttribute`, or nil when it adds nothing to the title.
     static func documentName(_ document: String?, title: String) -> String? {
         guard let document, !document.isEmpty else { return nil }

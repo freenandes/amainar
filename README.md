@@ -14,7 +14,7 @@ Everything stays on your Mac. Pausa makes no network connections.
 - **Each card shows** a thumbnail of the window, the app's icon and name, its full title, the open document's file name when the app reports one and the title doesn't already show it, and the total focus time since Pausa started.
 - **Barely started is set apart.** Windows you spent less than a minute in are dimmed, so you can ignore them without guilt.
 - **Back in one click.** Clicking a card closes the view, brings that app forward and raises that exact window, even on another desktop or minimized. Esc, the shortcut again, or a click on empty space closes the view.
-- **Keep a window out.** Each card has a menu (the **…** button on hover, or right-click): **Hide This Window** takes it out of the view until it closes, stops recording it and forgets its focus time; **Always Exclude** *app* adds the app to the "Never recorded" list.
+- **Keep a window out.** Each card has a menu (the **…** button on hover, or right-click): **Hide This Window** takes it out of the view until it closes, stops recording it and forgets its focus time; **Always Exclude** *app* adds the app to the "Never recorded" list. While windows are hidden, the view's header says how many (**2 hidden**): click it and choose one to show it again.
 - **Every desktop.** Windows on other desktops (Spaces) appear too.
 - **Focus history** is recorded in the background from launch. It pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
 - **Privacy by default.** Never recorded or shown: password managers (1Password, Bitwarden, Keychain Access, Passwords), Tor Browser and Mullvad Browser, and Pausa itself. You can add any app to that list, in Settings or from its card.
