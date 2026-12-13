@@ -8,6 +8,9 @@ an agent needs. `CLAUDE.md` only points here: keep agent instructions in this fi
 
 Reply in the language the user writes in. Code, identifiers, comments and commit messages in English.
 
+The app is American English only for now: UI text, docs and comments use American spelling (minimize,
+recognize, color), and there is no localization.
+
 ## Product principles
 
 Pausa is a minimalist menu bar app for people who lose focus through constant context switching:
@@ -16,7 +19,7 @@ pause, see every open window with what you were doing there, go back.
 - **Cover every app from day one**, even if what Pausa says about it is rudimentary. Precision comes later.
 - **Progressive detail:** each card shows the basics at once and gets richer as more arrives.
 - **Plain language:** "You were adjusting the pricing section", not technical metadata.
-- **Separate half-done from barely-started:** little focus time is visually de-emphasised.
+- **Separate half-done from barely-started:** little focus time is visually de-emphasized.
 - **Everything stays local.** No data leaves the Mac. No network access unless the user explicitly decides otherwise.
 - **Trust is the product:** default exclusions and clear control over what gets recorded.
 
@@ -25,7 +28,7 @@ pause, see every open window with what you were doing there, go back.
 - No private APIs (e.g. `_AXUIElementGetWindow`). Match Accessibility windows to `SCWindow`s by pid + frame + title + on-screen state.
 - No keyboard event tap for the shortcut: reading every keystroke conflicts with "trust is the product". The shortcut is a Carbon hotkey via KeyboardShortcuts.
 - Never log keystrokes, window titles or screen content. Diagnostics use `Log` (`os.Logger`, subsystem `dev.pausa.Pausa`) at `.notice`; `.info` is dropped within minutes.
-- Never persist thumbnails or (from v1) recognised screen text; store only the generated summary.
+- Never persist thumbnails or (from v1) recognized screen text; store only the generated summary.
 - Excluded by default: password managers, private/incognito browser windows, Pausa itself. Exclusions are editable by bundle id. "Delete All History" stays reachable (it lives in Settings).
 - Always sign with the same Apple Development identity (see `project.yml`); ad-hoc signing makes macOS forget the permissions.
 - Keep the hardened runtime on in every configuration, and `get-task-allow` out of the signed build (`scripts/build.sh`): otherwise any process can inject code into Pausa and use its Accessibility and Screen Recording permissions.
@@ -38,7 +41,7 @@ pause, see every open window with what you were doing there, go back.
 - **ActivityTracker/**: `NSWorkspace` app activation + `AXObserver` (focused window, main window, title) on the frontmost app + 2 s poll. Ends a focus period on idle (5 min), sleep, lock, screensaver and while the view is open. Appends JSON Lines to `~/Library/Application Support/Pausa/focus-log.jsonl` (actor `FocusLogStore`).
 - **WindowCatalog/**: AX only sees the current desktop, so `WindowRegistry` remembers AX elements as desktops are visited; windows on unvisited desktops come from ScreenCaptureKit only (browsers excluded, since private windows can't be detected without AX titles).
 - **ThumbnailService/**: `SCShareableContent` + `SCScreenshotManager` with `SCContentFilter(desktopIndependentWindow:)`, only while the view opens (every capture shows the recording indicator). `WindowMatcher` pairs windows; private windows take part as "hidden" decoys so their picture can't go to another window. In-memory cache only.
-- **OverlayController/**: borderless full-screen non-activating `NSPanel` on all Spaces (like Spotlight); grid of cards sorted by most recent focus; Esc, the shortcut or empty-space click closes; `WindowActivator` unminimises, raises (`AXRaise`) and activates.
+- **OverlayController/**: borderless full-screen non-activating `NSPanel` on all Spaces (like Spotlight); grid of cards sorted by most recent focus; Esc, the shortcut or empty-space click closes; `WindowActivator` unminimizes, raises (`AXRaise`) and activates.
 - **Settings/**: grouped SwiftUI form in a window capped to its screen (`WindowFit`) that scrolls; `ShortcutField` replaces KeyboardShortcuts' recorder (buggy on recent macOS); `ExclusionList`, `SettingsStore` (UserDefaults), `LoginItem` (`SMAppService`).
 - **Onboarding/**: Accessibility and Screen Recording, each with a plain reason; shortcut field.
 - **Core/**: pure, unit-tested logic (focus stats, formatting, shortcut parsing/text, window fitting).
@@ -58,7 +61,7 @@ Storage moves from JSON Lines to SQLite (GRDB) once the log outgrows it.
 
 Swift 6 (strict concurrency), SwiftUI + AppKit where needed (panel, menu bar, windows). Minimum macOS 14.
 XcodeGen (`project.yml`; the `.xcodeproj` is generated and git-ignored). `LSUIElement` (no Dock icon).
-Not sandboxed (Accessibility), distributed outside the App Store, notarised. One dependency:
+Not sandboxed (Accessibility), distributed outside the App Store, notarized. One dependency:
 KeyboardShortcuts, pinned to 2.4.0; keep it unless the user decides otherwise.
 
 ## Workflow
@@ -78,7 +81,7 @@ by reverting one merge. GitHub can't enforce this on a private repo on the free 
 2. Commit there, push the branch, and open a pull request with `gh pr create`: what changed, why, and how it was tested
    (tests, signed build, what the user checked on screen).
 3. Don't merge it yourself. The user reviews and merges.
-- Write unit tests for pure logic. UI behaviour can be tested inside the app with real windows and `NSApp.postEvent` key events (synthetic mouse clicks don't hit-test reliably).
+- Write unit tests for pure logic. UI behavior can be tested inside the app with real windows and `NSApp.postEvent` key events (synthetic mouse clicks don't hit-test reliably).
 
 ## Agent gotchas
 

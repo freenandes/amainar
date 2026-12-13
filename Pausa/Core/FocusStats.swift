@@ -8,7 +8,7 @@ struct WindowFocus: Equatable, Sendable {
 
 /// Pure focus-time logic: totals, recency ordering, "barely started".
 enum FocusStats {
-    /// Windows with less focus than this are de-emphasised.
+    /// Windows with less focus than this are de-emphasized.
     static let barelyStartedThreshold: TimeInterval = 60
 
     static func summarize(_ intervals: [FocusInterval]) -> [UUID: WindowFocus] {

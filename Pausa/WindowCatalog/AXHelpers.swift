@@ -59,7 +59,7 @@ enum AX {
         string(element, kAXRoleAttribute) == kAXWindowRole && string(element, kAXSubroleAttribute) == kAXStandardWindowSubrole
     }
 
-    /// Standard windows of an app on the current desktop (AX doesn't report other Spaces), plus minimised ones.
+    /// Standard windows of an app on the current desktop (AX doesn't report other Spaces), plus minimized ones.
     static func standardWindows(ofAppWithPID pid: pid_t) -> [AXUIElement] {
         elements(application(pid: pid), kAXWindowsAttribute).filter(isStandardWindow)
     }

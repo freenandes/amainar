@@ -6,14 +6,14 @@ Switching between apps all day makes it easy to lose the thread. Press a shortcu
 
 Everything stays on your Mac. Pausa makes no network connections.
 
-> **Status:** v0 (working prototype, no AI). "Pausa" is a working name.
+> **Status:** v0 (working prototype, no AI), in American English only. "Pausa" is a working name.
 
 ## What it does
 
 - **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**, Control-Option-Command-P) or click the menu bar icon. A full-screen view shows one card per open window, sorted by most recent focus rather than grouped by app.
 - **Each card shows** a thumbnail of the window, the app icon and name, the window title, the open document if the app reports one, the total focus time since Pausa started, and how long ago you were there.
 - **Barely started is set apart.** Windows you spent less than a minute in are dimmed, so you can ignore them without guilt.
-- **Back in one click.** Clicking a card closes the view, brings that app forward and raises that exact window, even on another desktop or minimised. Esc, the shortcut again, or a click on empty space closes the view.
+- **Back in one click.** Clicking a card closes the view, brings that app forward and raises that exact window, even on another desktop or minimized. Esc, the shortcut again, or a click on empty space closes the view.
 - **Every desktop.** Windows on other desktops (Spaces) appear too.
 - **Focus history** is recorded in the background from launch. It pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
 - **Privacy by default.** Never recorded or shown: password managers (1Password, Bitwarden, Keychain Access, Passwords), private and incognito browser windows, and Pausa itself. You can add any app to that list.
@@ -94,9 +94,9 @@ Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptur
 
 - **Always sign with the same identity.** macOS ties the Accessibility and Screen Recording permissions to the app's signature. An ad-hoc build (or a different team) is a "new app", and the permissions you granted stop applying. `scripts/build.sh --test` and `--adhoc` build into `build/adhoc/` so they never replace the signed app.
 - **The signed build can't be borrowed.** It has the hardened runtime and no `get-task-allow`, so no other process can load its own code into Pausa or attach to it as a debugger and then act with Pausa's permissions. The cost: a debugger can't attach to it either.
-- **No App Sandbox.** The Accessibility API doesn't work in the sandbox, so Pausa can't go on the Mac App Store. It's meant to be distributed directly, notarised.
+- **No App Sandbox.** The Accessibility API doesn't work in the sandbox, so Pausa can't go on the Mac App Store. It's meant to be distributed directly, notarized.
 - **No private APIs.** Window matching between Accessibility and ScreenCaptureKit uses process, position, size and title only, never `_AXUIElementGetWindow` or similar.
-- **Accessibility only sees the current desktop.** Pausa remembers windows as you visit desktops. For desktops you haven't visited since launch it lists windows through ScreenCaptureKit, except browsers, whose private windows can only be recognised by title through Accessibility.
+- **Accessibility only sees the current desktop.** Pausa remembers windows as you visit desktops. For desktops you haven't visited since launch it lists windows through ScreenCaptureKit, except browsers, whose private windows can only be recognized by title through Accessibility.
 - **The global shortcut is a standard macOS hotkey.** Pausa never reads your typing (no keyboard event tap). Consequences: keys that macOS or another app already uses never reach Pausa, and "secure keyboard input" (password fields, a stuck login window) blocks hotkeys for every app. Pausa warns about the latter in its menu and in Settings.
 - **macOS may refuse to bring a menu bar app forward.** Since macOS 14, activating an app is only a request. Pausa's windows are ordered to the front regardless ([`Foreground`](Pausa/App/Foreground.swift)), and the bird's-eye view is a non-activating panel, like Spotlight.
 - **Thumbnails trigger the screen-recording indicator**, so Pausa captures only when the view opens, and never writes them to disk.

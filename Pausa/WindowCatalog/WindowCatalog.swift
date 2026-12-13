@@ -35,7 +35,7 @@ struct CatalogSnapshot {
 }
 
 /// Enumerates open windows of regular apps across desktops, using public APIs only:
-/// - the current desktop and minimised windows, via AX;
+/// - the current desktop and minimized windows, via AX;
 /// - windows on other desktops that Pausa saw before (AX elements stay valid off-desktop);
 /// - windows on desktops not visited since launch, via ScreenCaptureKit (no AX element).
 @MainActor
@@ -87,7 +87,7 @@ final class WindowCatalog {
     }
 
     /// Windows on desktops not visited since Pausa started: only ScreenCaptureKit lists them.
-    /// Browsers are left out, because their private windows can't be recognised without AX.
+    /// Browsers are left out, because their private windows can't be recognized without AX.
     func screenCaptureOnlyWindows(in content: SCShareableContent, claimed: Set<CGWindowID>) -> [CatalogWindow] {
         var result: [CatalogWindow] = []
         var kept = Set<CGWindowID>()

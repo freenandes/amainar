@@ -52,7 +52,7 @@ struct ExclusionListTests {
         #expect(ExclusionList.isPrivateWindow(bundleID: bundleID, title: title) == expected)
     }
 
-    @Test func recognisesBrowsers() {
+    @Test func recognizesBrowsers() {
         #expect(ExclusionList.isBrowser("com.google.Chrome"))
         #expect(ExclusionList.isBrowser("com.apple.Safari"))
         #expect(!ExclusionList.isBrowser("com.apple.TextEdit"))

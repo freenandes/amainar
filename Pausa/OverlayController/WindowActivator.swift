@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 
-/// Brings a specific window back to the front: un-minimise, raise, then activate its app.
+/// Brings a specific window back to the front: un-minimize, raise, then activate its app.
 /// For a window on another desktop, activating the app makes macOS switch to that desktop.
 @MainActor
 enum WindowActivator {

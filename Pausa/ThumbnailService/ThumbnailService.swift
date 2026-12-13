@@ -49,7 +49,7 @@ final class ThumbnailService {
         return (result.matches.compactMapValues { byID[$0] }, result.claimed)
     }
 
-    /// Captures thumbnails, calling `update` as each one arrives. Off-screen windows (minimised,
+    /// Captures thumbnails, calling `update` as each one arrives. Off-screen windows (minimized,
     /// other desktops) may come back blank; those keep their last cached thumbnail instead.
     func capture(_ targets: [UUID: SCWindow], update: @escaping @MainActor (UUID, CGImage) -> Void) async {
         await withTaskGroup(of: (UUID, CGImage?).self) { group in
@@ -83,7 +83,7 @@ final class ThumbnailService {
         return try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
     }
 
-    /// True when the image is fully transparent or a single flat colour.
+    /// True when the image is fully transparent or a single flat color.
     nonisolated static func looksBlank(_ image: CGImage) -> Bool {
         let side = 8
         var pixels = [UInt8](repeating: 0, count: side * side * 4)

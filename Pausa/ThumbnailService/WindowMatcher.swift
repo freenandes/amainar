@@ -9,7 +9,7 @@ enum WindowMatcher {
         let pid: Int32
         let title: String
         let frame: CGRect
-        /// False for minimised windows, hidden apps and other desktops; nil when unknown.
+        /// False for minimized windows, hidden apps and other desktops; nil when unknown.
         var expectedOnScreen: Bool? = nil
     }
 

@@ -66,7 +66,7 @@ struct WindowCardView: View {
     }
 
     private var badge: String? {
-        if card.isMinimized { return "Minimised" }
+        if card.isMinimized { return "Minimized" }
         if card.isOnOtherDesktop { return "Other desktop" }
         return nil
     }
