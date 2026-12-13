@@ -49,7 +49,7 @@ struct SettingsView: View {
             } header: {
                 Text("Shortcut")
             } footer: {
-                Text("Click the shortcut, then press the new keys; there's no need to remove the old one first. Pick a combination you don't use elsewhere — three modifiers rarely clash. ⌃ is Control, ⇧ is Shift.")
+                Text("Click the shortcut, then press the new keys; there's no need to remove the old one first. It needs at least two of ⌘, ⌃ and ⌥; three rarely clash with other apps. ⌃ is Control, ⇧ is Shift.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

@@ -5,8 +5,10 @@ import KeyboardShortcuts
 enum ShortcutCapture: Equatable {
     case cancel
     case clear
-    /// A plain key (or Shift + key): it would fire every time you type it.
-    case needsModifier
+    /// Fewer than two of ⌘, ⌃ and ⌥. A plain key would fire every time you type it, and one modifier
+    /// would take keys from every app, since Pausa's shortcut is global: ⌘C would stop copying, ⌃A would
+    /// stop moving to the start of a line.
+    case needsTwoModifiers
     /// Option (± Shift) alone types special characters, e.g. ⌥P is π.
     case optionAlone
     case accept(KeyboardShortcuts.Shortcut)
@@ -22,11 +24,11 @@ enum ShortcutCapture: Equatable {
         if modifiers.isEmpty {
             if keyCode == escape { return .cancel }
             if keyCode == delete || keyCode == forwardDelete { return .clear }
-            if functionKeys.contains(keyCode) { return accept(keyCode, modifiers) }
-            return .needsModifier
         }
-        if modifiers == .shift { return .needsModifier }
-        if modifiers.isSubset(of: [.option, .shift]) { return .optionAlone }
+        if functionKeys.contains(keyCode) { return accept(keyCode, modifiers) }
+        if modifiers.isSubset(of: [.option, .shift]) && modifiers.contains(.option) { return .optionAlone }
+        let held = [NSEvent.ModifierFlags.command, .control, .option].filter { modifiers.contains($0) }
+        if held.count < 2 { return .needsTwoModifiers }
         return accept(keyCode, modifiers)
     }
 
