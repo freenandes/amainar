@@ -25,10 +25,12 @@ enum CardFormatting {
         return trimmed.isEmpty ? "Untitled window" : trimmed
     }
 
-    /// A window named in a list of several apps' windows: "Google Chrome — Inbox", shortened to one line.
-    static func listName(_ title: String, appName: String, maxTitleLength: Int = 60) -> String {
-        let trimmed = self.title(title)
-        let short = trimmed.count > maxTitleLength ? String(trimmed.prefix(maxTitleLength - 1)) + "…" : trimmed
+    /// A window as a menu item, like its card: "Google Chrome — Inbox", on one line, long titles ending in "…".
+    /// Just "Claude" when the title is only the app's name, rather than saying it twice.
+    static func menuTitle(_ cardTitle: String, appName: String, maxLength: Int = 60) -> String {
+        let oneLine = cardTitle.split(whereSeparator: \.isNewline).joined(separator: " ")
+        if oneLine.caseInsensitiveCompare(appName) == .orderedSame { return appName }
+        let short = oneLine.count > maxLength ? String(oneLine.prefix(maxLength - 1)) + "…" : oneLine
         return "\(appName) — \(short)"
     }
 

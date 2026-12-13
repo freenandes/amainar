@@ -40,11 +40,13 @@ struct CardFormattingTests {
         #expect(CardFormatting.documentName("", title: "x") == nil)
     }
 
-    @Test func listNameNamesTheAppAndFitsOnOneLine() {
-        #expect(CardFormatting.listName("Inbox", appName: "Google Chrome") == "Google Chrome — Inbox")
-        #expect(CardFormatting.listName("  ", appName: "Notes") == "Notes — Untitled window")
+    @Test func menuTitleNamesTheAppOnOneLine() {
+        #expect(CardFormatting.menuTitle("Inbox", appName: "Google Chrome") == "Google Chrome — Inbox")
+        #expect(CardFormatting.menuTitle("Claude", appName: "Claude") == "Claude")
+        #expect(CardFormatting.menuTitle("Untitled window", appName: "Notes") == "Notes — Untitled window")
+        #expect(CardFormatting.menuTitle("Two\nlines", appName: "Mail") == "Mail — Two lines")
         let long = String(repeating: "a", count: 80)
-        let name = CardFormatting.listName(long, appName: "Safari", maxTitleLength: 60)
-        #expect(name == "Safari — " + String(repeating: "a", count: 59) + "…")
+        #expect(CardFormatting.menuTitle(long, appName: "Safari", maxLength: 60) == "Safari — " + String(repeating: "a", count: 59) + "…")
+        #expect(CardFormatting.menuTitle(String(repeating: "a", count: 60), appName: "Safari", maxLength: 60) == "Safari — " + String(repeating: "a", count: 60))
     }
 }

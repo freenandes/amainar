@@ -81,10 +81,17 @@ struct OverlayView: View {
     }
 
     /// Windows hidden from their card stay listed here until they close: pick one to show it again.
+    /// Each reads as its card does: the app's icon and name, then the title.
     private var hiddenMenu: some View {
         Menu {
-            ForEach(model.hiddenCards.sorted { $0.listName.localizedStandardCompare($1.listName) == .orderedAscending }) { card in
-                Button(card.listName) { onShowHidden(card.id) }
+            ForEach(model.hiddenCards.sorted(by: Self.byAppThenTitle)) { card in
+                Button { onShowHidden(card.id) } label: {
+                    Label {
+                        Text(card.menuTitle)
+                    } icon: {
+                        if let icon = card.appIcon { Image(nsImage: Self.menuIcon(icon)) }
+                    }
+                }
             }
             if model.hiddenCards.count > 1 {
                 Divider()
@@ -100,16 +107,34 @@ struct OverlayView: View {
         .help("Windows you hid. Choose one to show it again.")
     }
 
+    private static func byAppThenTitle(_ a: WindowCard, _ b: WindowCard) -> Bool {
+        let byApp = a.appName.localizedStandardCompare(b.appName)
+        return byApp == .orderedSame ? a.menuTitle.localizedStandardCompare(b.menuTitle) == .orderedAscending : byApp == .orderedAscending
+    }
+
+    /// App icons come large, and menus draw an image at its own size.
+    private static func menuIcon(_ icon: NSImage) -> NSImage {
+        let small = (icon.copy() as? NSImage) ?? NSImage(size: .zero)
+        small.size = NSSize(width: 16, height: 16)
+        return small
+    }
+
     private var subtitle: String {
         switch model.cards.count {
-        case 0: "No open windows"
+        case 0: model.hiddenCards.isEmpty ? "No open windows" : "No windows shown"
         case 1: "1 window"
         default: "\(model.cards.count) windows · most recent first"
         }
     }
 
+    private var emptyMessage: String {
+        if model.notice == .needsAccessibility { return "" }
+        if model.hiddenCards.isEmpty { return "Nothing to show. Open some windows and come back." }
+        return "Every open window is hidden. Choose one from “\(model.hiddenCards.count) hidden” above to show it again."
+    }
+
     private var emptyState: some View {
-        Text(model.notice == .needsAccessibility ? "" : "Nothing to show. Open some windows and come back.")
+        Text(emptyMessage)
             .font(.title3)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, minHeight: 200)

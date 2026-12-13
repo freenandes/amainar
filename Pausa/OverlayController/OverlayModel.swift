@@ -8,8 +8,8 @@ struct WindowCard: Identifiable {
     let appName: String
     let appIcon: NSImage?
     let title: String
-    /// "Google Chrome — Inbox": how the window is named in the list of hidden ones.
-    let listName: String
+    /// "Google Chrome — Inbox": app and title on one line, for the menu of hidden windows.
+    let menuTitle: String
     let documentName: String?
     let focus: WindowFocus?
     let isMinimized: Bool
@@ -24,7 +24,7 @@ struct WindowCard: Identifiable {
         appName = window.appName
         appIcon = window.appIcon
         title = CardFormatting.title(window.title)
-        listName = CardFormatting.listName(window.title, appName: window.appName)
+        menuTitle = CardFormatting.menuTitle(title, appName: window.appName)
         documentName = CardFormatting.documentName(window.document, title: window.title)
         self.focus = focus
         isMinimized = window.isMinimized
