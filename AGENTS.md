@@ -50,7 +50,7 @@ pause, see every open window with what you were doing there, go back.
 
 One version at a time; don't write code for later versions ahead of time.
 
-- **v0 (current):** menu bar, global shortcut, focus logging, grid with thumbnail, app, title, document, focus time and recency; click to return; exclusions. No AI.
+- **v0 (current):** menu bar, global shortcut, focus logging, grid sorted by recency, each card showing thumbnail, app icon and name, full title, file name and focus time; click to return; exclusions. No AI.
 - **v1:** OCR of each thumbnail (Vision `VNRecognizeTextRequest`) → on-device model (Foundation Models, gated with `if #available(macOS 26, *)`) → one sentence per card, appearing when ready.
 - **v2:** per-app adapters behind a common `WindowAdapter` interface: browsers (tabs, tab groups via AppleScript/extension), Claude Code sessions (transcripts in `~/.claude/projects/`), Mail, VS Code; more detail on an expanded card.
 - **v3:** session narrative at the top of the view ("You compared 3 suppliers and started the email") with a suggested next step.

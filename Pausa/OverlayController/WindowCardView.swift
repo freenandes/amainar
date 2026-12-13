@@ -3,7 +3,6 @@ import SwiftUI
 struct WindowCardView: View {
     let card: WindowCard
     let thumbnail: CGImage?
-    let now: Date
     var action: () -> Void
 
     @State private var isHovered = false
@@ -30,8 +29,7 @@ struct WindowCardView: View {
         .saturation(card.isBarelyStarted && !isHovered ? 0.4 : 1)
         .animation(.easeOut(duration: 0.12), value: isHovered)
         .onHover { isHovered = $0 }
-        .help(card.title)
-        .accessibilityLabel("\(card.appName): \(card.title). \(CardFormatting.focusSummary(card.focus, now: now))")
+        .accessibilityLabel(accessibilityText)
     }
 
     private var thumbnailView: some View {
@@ -71,6 +69,8 @@ struct WindowCardView: View {
         return nil
     }
 
+    /// The app, so the window is recognizable at a glance, then the title, the file name and the focus time.
+    /// The title and file name are shown in full.
     private var details: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
@@ -87,21 +87,27 @@ struct WindowCardView: View {
             Text(card.title)
                 .font(.headline)
                 .foregroundStyle(.primary)
-                .lineLimit(2)
                 .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let document = card.documentName {
                 Label(document, systemImage: "doc")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text(CardFormatting.focusSummary(card.focus, now: now))
+            Text(CardFormatting.focusSummary(card.focus))
                 .font(.caption)
                 .foregroundStyle(.tertiary)
-                .lineLimit(1)
                 .padding(.top, 2)
         }
+    }
+
+    /// What VoiceOver reads: the card's text, app first.
+    private var accessibilityText: String {
+        [card.appName, card.title, card.documentName, CardFormatting.focusSummary(card.focus)]
+            .compactMap { $0 }
+            .joined(separator: ". ")
     }
 }
 

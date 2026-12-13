@@ -100,8 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let model = OverlayModel(
             cards: Self.sorted(snapshot.windows.map { WindowCard(window: $0, focus: focus[$0.id]) }),
             thumbnails: cachedThumbnails(for: snapshot.windows),
-            notice: notice,
-            now: now
+            notice: notice
         )
 
         overlay.show(OverlayView(

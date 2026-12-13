@@ -17,7 +17,7 @@ struct WindowCard: Identifiable {
         id = window.id
         appName = window.appName
         appIcon = window.appIcon
-        title = CardFormatting.title(window.title, appName: window.appName)
+        title = CardFormatting.title(window.title)
         documentName = CardFormatting.documentName(window.document, title: window.title)
         self.focus = focus
         isMinimized = window.isMinimized
@@ -36,12 +36,10 @@ final class OverlayModel {
     var cards: [WindowCard]
     var thumbnails: [UUID: CGImage]
     var notice: Notice?
-    let now: Date
 
-    init(cards: [WindowCard], thumbnails: [UUID: CGImage], notice: Notice?, now: Date) {
+    init(cards: [WindowCard], thumbnails: [UUID: CGImage], notice: Notice?) {
         self.cards = cards
         self.thumbnails = thumbnails
         self.notice = notice
-        self.now = now
     }
 }

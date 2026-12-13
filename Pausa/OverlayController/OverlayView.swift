@@ -24,7 +24,7 @@ struct OverlayView: View {
                     } else {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
                             ForEach(model.cards) { card in
-                                WindowCardView(card: card, thumbnail: model.thumbnails[card.id], now: model.now) {
+                                WindowCardView(card: card, thumbnail: model.thumbnails[card.id]) {
                                     onSelect(card.id)
                                 }
                             }

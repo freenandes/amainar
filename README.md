@@ -2,7 +2,7 @@
 
 A small macOS menu bar app for picking up where you left off.
 
-Switching between apps all day makes it easy to lose the thread. Press a shortcut and Pausa shows every open window at once, most recent first, with how long you spent in each and when you were last there. Click a window to go straight back to it.
+Switching between apps all day makes it easy to lose the thread. Press a shortcut and Pausa shows every open window at once, most recent first, with how long you spent in each. Click a window to go straight back to it.
 
 Everything stays on your Mac. Pausa makes no network connections.
 
@@ -11,7 +11,7 @@ Everything stays on your Mac. Pausa makes no network connections.
 ## What it does
 
 - **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**, Control-Option-Command-P) or click the menu bar icon. A full-screen view shows one card per open window, sorted by most recent focus rather than grouped by app.
-- **Each card shows** a thumbnail of the window, the app icon and name, the window title, the open document if the app reports one, the total focus time since Pausa started, and how long ago you were there.
+- **Each card shows** a thumbnail of the window, the app's icon and name, its full title, the open document's file name when the app reports one and the title doesn't already show it, and the total focus time since Pausa started.
 - **Barely started is set apart.** Windows you spent less than a minute in are dimmed, so you can ignore them without guilt.
 - **Back in one click.** Clicking a card closes the view, brings that app forward and raises that exact window, even on another desktop or minimized. Esc, the shortcut again, or a click on empty space closes the view.
 - **Every desktop.** Windows on other desktops (Spaces) appear too.
