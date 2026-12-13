@@ -13,7 +13,7 @@ enum CardFormatting {
         return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
     }
 
-    /// Footer line: "12 min of focus". How recent it was shows in the order of the cards.
+    /// Footer line: "12 min of focus".
     static func focusSummary(_ focus: WindowFocus?) -> String {
         guard let focus else { return "Not focused since Pausa started" }
         return "\(focusDuration(focus.total)) of focus"

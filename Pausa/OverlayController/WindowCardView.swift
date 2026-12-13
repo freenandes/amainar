@@ -3,6 +3,8 @@ import SwiftUI
 struct WindowCardView: View {
     let card: WindowCard
     let thumbnail: CGImage?
+    /// De-emphasized: not the window you were last in on its desktop.
+    var isFaded: Bool
     var action: () -> Void
     var onHide: () -> Void
     var onExcludeApp: () -> Void
@@ -29,8 +31,8 @@ struct WindowCardView: View {
         .buttonStyle(CardButtonStyle())
         .overlay(alignment: .topTrailing) { actionsButton }
         .contextMenu { actions }
-        .opacity(card.isBarelyStarted && !isHovered ? 0.45 : 1)
-        .saturation(card.isBarelyStarted && !isHovered ? 0.4 : 1)
+        .opacity(isFaded && !isHovered ? 0.45 : 1)
+        .saturation(isFaded && !isHovered ? 0.4 : 1)
         .animation(.easeOut(duration: 0.12), value: isHovered)
         .onHover { isHovered = $0 }
         .accessibilityLabel(accessibilityText)
@@ -140,7 +142,7 @@ struct WindowCardView: View {
 
     /// What VoiceOver reads: the card's text, app first.
     private var accessibilityText: String {
-        [card.appName, card.title, card.documentName, CardFormatting.focusSummary(card.focus)]
+        [card.appName, card.title, card.documentName, isFaded ? nil : "In focus", CardFormatting.focusSummary(card.focus)]
             .compactMap { $0 }
             .joined(separator: ". ")
     }

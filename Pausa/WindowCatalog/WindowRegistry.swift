@@ -68,6 +68,10 @@ final class WindowRegistry {
 
     var entries: [Entry] { Array(entriesByID.values) }
 
+    func entry(for id: UUID) -> Entry? {
+        entriesByID[id]
+    }
+
     /// IDs of windows still known to exist (including ones on other desktops).
     var knownIDs: Set<UUID> { Set(entriesByID.keys).union(screenCaptureIDs.values) }
 

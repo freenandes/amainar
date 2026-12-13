@@ -8,6 +8,8 @@ final class SettingsStore {
     private static let exclusionsKey = "excludedBundleIDs"
     private static let onboardingKey = "hasCompletedOnboarding"
     private static let thumbnailsKey = "showThumbnails"
+    private static let windowOrderKey = "windowOrder"
+    private static let inFocusFirstKey = "inFocusFirst"
 
     @ObservationIgnored private let defaults: UserDefaults
     private(set) var exclusions: ExclusionList
@@ -15,6 +17,16 @@ final class SettingsStore {
     /// Off: Pausa never captures the screen (no recording indicator), cards show the app icon.
     var showThumbnails: Bool {
         didSet { defaults.set(showThumbnails, forKey: Self.thumbnailsKey) }
+    }
+
+    /// How the view orders its cards, as last chosen there.
+    var windowOrder: WindowOrder {
+        didSet { defaults.set(windowOrder.rawValue, forKey: Self.windowOrderKey) }
+    }
+
+    /// The windows in focus (the last one you were in on each desktop) get the first cards, whatever the order.
+    var inFocusFirst: Bool {
+        didSet { defaults.set(inFocusFirst, forKey: Self.inFocusFirstKey) }
     }
 
     /// Called with a bundle ID right after it's excluded, to purge its history.
@@ -25,6 +37,8 @@ final class SettingsStore {
         let stored = defaults.stringArray(forKey: Self.exclusionsKey)
         exclusions = ExclusionList(bundleIDs: stored ?? ExclusionList.defaultBundleIDs)
         showThumbnails = defaults.object(forKey: Self.thumbnailsKey) as? Bool ?? true
+        windowOrder = defaults.string(forKey: Self.windowOrderKey).flatMap(WindowOrder.init(rawValue:)) ?? .default
+        inFocusFirst = defaults.bool(forKey: Self.inFocusFirstKey)
     }
 
     var hasCompletedOnboarding: Bool {

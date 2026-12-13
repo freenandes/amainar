@@ -14,7 +14,7 @@ struct CardFormattingTests {
     }
 
     @Test func focusSummaryLine() {
-        let focus = WindowFocus(total: 12 * 60, lastFocus: now - 180)
+        let focus = WindowFocus(total: 12 * 60, lastFocus: now - 180, firstFocus: now - 3600)
         #expect(CardFormatting.focusSummary(focus) == "12 min of focus")
         #expect(CardFormatting.focusSummary(nil) == "Not focused since Pausa started")
     }

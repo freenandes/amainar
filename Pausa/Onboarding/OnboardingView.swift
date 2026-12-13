@@ -21,7 +21,7 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Welcome to Pausa")
                         .font(.title2.weight(.semibold))
-                    Text("Lost the thread? Press \(shortcut) and Pausa shows every open window, most recent first, with how long you spent in each.")
+                    Text("Lost the thread? Press \(shortcut) and Pausa shows every open window, with how long you spent in each and the last one you were in on each desktop set apart.")
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
