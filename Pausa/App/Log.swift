@@ -6,4 +6,5 @@ enum Log {
     static let hotkey = Logger(subsystem: "dev.pausa.Pausa", category: "hotkey")
     static let overlay = Logger(subsystem: "dev.pausa.Pausa", category: "overlay")
     static let app = Logger(subsystem: "dev.pausa.Pausa", category: "app")
+    static let tracker = Logger(subsystem: "dev.pausa.Pausa", category: "tracker")
 }

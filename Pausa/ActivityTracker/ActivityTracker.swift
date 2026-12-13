@@ -94,7 +94,7 @@ final class ActivityTracker {
         do {
             try await store.removeEntries(bundleID: bundleID)
         } catch {
-            NSLog("Pausa: could not remove history for \(bundleID): \(error)")
+            Log.tracker.error("could not remove an app's history: \(error.localizedDescription, privacy: .private)")
         }
     }
 
@@ -106,7 +106,7 @@ final class ActivityTracker {
         do {
             try await store.deleteAll()
         } catch {
-            NSLog("Pausa: could not delete focus log: \(error)")
+            Log.tracker.error("could not delete the focus log: \(error.localizedDescription, privacy: .private)")
         }
     }
 
@@ -179,7 +179,7 @@ final class ActivityTracker {
         intervals.append(interval)
         let store = self.store
         Task.detached(priority: .utility) {
-            do { try await store.append(interval) } catch { NSLog("Pausa: could not write focus log: \(error)") }
+            do { try await store.append(interval) } catch { Log.tracker.error("could not write the focus log: \(error.localizedDescription, privacy: .private)") }
         }
     }
 
