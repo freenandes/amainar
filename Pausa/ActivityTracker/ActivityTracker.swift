@@ -16,10 +16,6 @@ final class ActivityTracker {
         let appName: String
         let title: String
         let document: String?
-
-        func isSameFocus(as other: Target) -> Bool {
-            windowID == other.windowID && title == other.title && document == other.document
-        }
     }
 
     static let pollInterval: TimeInterval = 2
@@ -119,7 +115,13 @@ final class ActivityTracker {
     func refresh(now: Date = .now) {
         guard suspensions.isEmpty, !isIdle else { return }
         let target = currentTarget()
-        if let open, let target, open.target.isSameFocus(as: target) { return }
+        if let open, let target, open.target.windowID == target.windowID {
+            // Same window, maybe a new title (another tab, a page loading, a counter): the period goes on and
+            // keeps the latest title. Ending it here would drop the focus time of windows whose title changes
+            // more than once a second, since periods under `minimumDuration` aren't recorded.
+            self.open?.target = target
+            return
+        }
         closeOpen(at: now)
         if let target {
             open = (target, now)
