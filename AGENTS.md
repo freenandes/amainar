@@ -28,6 +28,7 @@ pause, see every open window with what you were doing there, go back.
 - Never persist thumbnails or (from v1) recognised screen text; store only the generated summary.
 - Excluded by default: password managers, private/incognito browser windows, Pausa itself. Exclusions are editable by bundle id. "Delete All History" stays reachable (it lives in Settings).
 - Always sign with the same Apple Development identity (see `project.yml`); ad-hoc signing makes macOS forget the permissions.
+- Keep the hardened runtime on in every configuration, and `get-task-allow` out of the signed build (`scripts/build.sh`): otherwise any process can inject code into Pausa and use its Accessibility and Screen Recording permissions.
 - Must work for any user: never depend on tools like Karabiner.
 
 ## Architecture (as built, v0)

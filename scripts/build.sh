@@ -12,9 +12,12 @@ common=(-project Pausa.xcodeproj -scheme Pausa -configuration Debug -destination
 # Ad-hoc builds go to their own folder so they never replace the signed app in ./build,
 # which macOS has granted permissions to (and may have as a login item).
 adhoc=(-derivedDataPath build/adhoc CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=)
+# The signed app holds real permissions, so it leaves out get-task-allow: no other process can attach to it
+# as a debugger and act with those permissions.
+signed=(-derivedDataPath build -allowProvisioningUpdates CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO)
 
 case "${1:-}" in
   --adhoc) xcodebuild "${common[@]}" "${adhoc[@]}" build ;;
   --test)  xcodebuild "${common[@]}" "${adhoc[@]}" test ;;
-  *)       xcodebuild "${common[@]}" -derivedDataPath build -allowProvisioningUpdates build ;;
+  *)       xcodebuild "${common[@]}" "${signed[@]}" build ;;
 esac

@@ -93,6 +93,7 @@ Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptur
 ## Worth knowing before you change things
 
 - **Always sign with the same identity.** macOS ties the Accessibility and Screen Recording permissions to the app's signature. An ad-hoc build (or a different team) is a "new app", and the permissions you granted stop applying. `scripts/build.sh --test` and `--adhoc` build into `build/adhoc/` so they never replace the signed app.
+- **The signed build can't be borrowed.** It has the hardened runtime and no `get-task-allow`, so no other process can load its own code into Pausa or attach to it as a debugger and then act with Pausa's permissions. The cost: a debugger can't attach to it either.
 - **No App Sandbox.** The Accessibility API doesn't work in the sandbox, so Pausa can't go on the Mac App Store. It's meant to be distributed directly, notarised.
 - **No private APIs.** Window matching between Accessibility and ScreenCaptureKit uses process, position, size and title only, never `_AXUIElementGetWindow` or similar.
 - **Accessibility only sees the current desktop.** Pausa remembers windows as you visit desktops. For desktops you haven't visited since launch it lists windows through ScreenCaptureKit, except browsers, whose private windows can only be recognised by title through Accessibility.

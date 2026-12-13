@@ -21,9 +21,9 @@ settings:
     # Your Apple Development team ID. Always sign with the same identity:
     # with ad-hoc signing macOS forgets the permissions on every build.
     DEVELOPMENT_TEAM: 2D3JQYMR7D
-  configs:
-    Release:
-      ENABLE_HARDENED_RUNTIME: YES
+    # Every build, Debug included: without it any process can load its own code into Pausa
+    # (DYLD_INSERT_LIBRARIES) and use Pausa's Accessibility and Screen Recording permissions.
+    ENABLE_HARDENED_RUNTIME: YES
 
 targets:
   Pausa:
