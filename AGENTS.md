@@ -29,7 +29,8 @@ pause, see every open window with what you were doing there, go back.
 - No keyboard event tap for the shortcut: reading every keystroke conflicts with "trust is the product". The shortcut is a Carbon hotkey via KeyboardShortcuts.
 - Never log keystrokes, window titles or screen content. Diagnostics use `Log` (`os.Logger`, subsystem `dev.pausa.Pausa`) at `.notice`; `.info` is dropped within minutes.
 - Never persist thumbnails or (from v1) recognized screen text; store only the generated summary.
-- Excluded by default: password managers, private/incognito browser windows, Pausa itself. Exclusions are editable by bundle id. "Delete All History" stays reachable (it lives in Settings).
+- Excluded by default: password managers, Tor Browser and Mullvad Browser (every window is private), Pausa itself. Exclusions are editable by bundle id. "Delete All History" stays reachable (it lives in Settings).
+- Private windows of other browsers aren't recognized in v0, and that's documented: don't bring back matching window titles (too fragile across browsers and languages). Each card can hide its window (not shown, captured or recorded until it closes, its history forgotten) or exclude its app.
 - Always sign with the same Apple Development identity (see `project.yml`); ad-hoc signing makes macOS forget the permissions.
 - Keep the hardened runtime on in every configuration, and `get-task-allow` out of the signed build (`scripts/build.sh`): otherwise any process can inject code into Pausa and use its Accessibility and Screen Recording permissions.
 - Set the Accessibility timeout on the system-wide element (`AX.limitWaitingForHungApps()`); a timeout set on an app element doesn't cover its windows.
@@ -39,9 +40,9 @@ pause, see every open window with what you were doing there, go back.
 
 - **App/**: `AppDelegate` wires everything. `StatusItemController` (left-click pauses, right-click menu), `Shortcuts` (default ⌃⌥⌘P), `Foreground` (orders windows front even when macOS declines activation), `Confirmation` (destructive alerts as sheets: Cancel default, Esc cancels), `SecureInput`, `Log`.
 - **ActivityTracker/**: `NSWorkspace` app activation + `AXObserver` (focused window, main window, title) on the frontmost app + 2 s poll. Ends a focus period on idle (5 min), sleep, lock, screensaver and while the view is open. Appends JSON Lines to `~/Library/Application Support/Pausa/focus-log.jsonl` (actor `FocusLogStore`).
-- **WindowCatalog/**: AX only sees the current desktop, so `WindowRegistry` remembers AX elements as desktops are visited; windows on unvisited desktops come from ScreenCaptureKit only (browsers excluded, since private windows can't be detected without AX titles).
-- **ThumbnailService/**: `SCShareableContent` + `SCScreenshotManager` with `SCContentFilter(desktopIndependentWindow:)`, only while the view opens (every capture shows the recording indicator). `WindowMatcher` pairs windows; private windows take part as "hidden" decoys so their picture can't go to another window. In-memory cache only.
-- **OverlayController/**: borderless full-screen non-activating `NSPanel` on all Spaces (like Spotlight); grid of cards sorted by most recent focus; Esc, the shortcut or empty-space click closes; `WindowActivator` unminimizes, raises (`AXRaise`) and activates.
+- **WindowCatalog/**: AX only sees the current desktop, so `WindowRegistry` remembers AX elements as desktops are visited; windows on unvisited desktops come from ScreenCaptureKit only. `WindowRegistry` also holds the windows hidden from their card: by AX element, or by `CGWindowID` until AX first sees them (then the matching on-screen AX window takes over).
+- **ThumbnailService/**: `SCShareableContent` + `SCScreenshotManager` with `SCContentFilter(desktopIndependentWindow:)`, only while the view opens (every capture shows the recording indicator). `WindowMatcher` pairs windows; hidden windows take part as decoys so their picture can't go to another window. In-memory cache only.
+- **OverlayController/**: borderless full-screen non-activating `NSPanel` on all Spaces (like Spotlight); grid of cards sorted by most recent focus, each with a menu (hover button or right-click): Hide This Window, Always Exclude *app*; Esc, the shortcut or empty-space click closes; `WindowActivator` unminimizes, raises (`AXRaise`) and activates.
 - **Settings/**: grouped SwiftUI form in a window capped to its screen (`WindowFit`) that scrolls; `ShortcutField` replaces KeyboardShortcuts' recorder (buggy on recent macOS); `ExclusionList`, `SettingsStore` (UserDefaults), `LoginItem` (`SMAppService`).
 - **Onboarding/**: Accessibility and Screen Recording, each with a plain reason; shortcut field.
 - **Core/**: pure, unit-tested logic (focus stats, formatting, shortcut parsing/text, window fitting).
@@ -50,9 +51,10 @@ pause, see every open window with what you were doing there, go back.
 
 One version at a time; don't write code for later versions ahead of time.
 
-- **v0 (current):** menu bar, global shortcut, focus logging, grid sorted by recency, each card showing thumbnail, app icon and name, full title, file name and focus time; click to return; exclusions. No AI.
+- **v0 (current):** menu bar, global shortcut, focus logging, grid sorted by recency, each card showing thumbnail, app icon and name, full title, file name and focus time; click to return; exclusions; hide a window or exclude its app from its card. Private browser windows aren't recognized (documented). No AI.
+- **Before v1:** recognize incognito windows in Chromium browsers by asking each window's `mode` through AppleScript (needs the Automation permission), and keep them out like hidden windows.
 - **v1:** OCR of each thumbnail (Vision `VNRecognizeTextRequest`) → on-device model (Foundation Models, gated with `if #available(macOS 26, *)`) → one sentence per card, appearing when ready.
-- **v2:** per-app adapters behind a common `WindowAdapter` interface: browsers (tabs, tab groups via AppleScript/extension), Claude Code sessions (transcripts in `~/.claude/projects/`), Mail, VS Code; more detail on an expanded card.
+- **v2:** per-app adapters behind a common `WindowAdapter` interface: browsers, handled fully by the browser extension (tabs, tab groups, private windows), Claude Code sessions (transcripts in `~/.claude/projects/`), Mail, VS Code; more detail on an expanded card.
 - **v3:** session narrative at the top of the view ("You compared 3 suppliers and started the email") with a suggested next step.
 
 Storage moves from JSON Lines to SQLite (GRDB) once the log outgrows it.

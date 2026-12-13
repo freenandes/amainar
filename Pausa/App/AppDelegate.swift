@@ -33,11 +33,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !AppEnvironment.isRunningTests else { return }
         AX.limitWaitingForHungApps()
 
-        let shouldIgnore: (String?, String?) -> Bool = { [settings] bundleID, title in
-            settings.exclusions.shouldIgnore(bundleID: bundleID, windowTitle: title)
+        let isExcluded: (String?) -> Bool = { [settings] bundleID in
+            settings.exclusions.isExcluded(bundleID: bundleID)
         }
-        tracker.shouldIgnore = shouldIgnore
-        catalog.shouldIgnore = shouldIgnore
+        tracker.shouldIgnore = isExcluded
+        catalog.shouldIgnore = isExcluded
         settings.onExcluded = { [weak self] bundleID in
             guard let self else { return }
             // The cache isn't indexed by app; the next view recaptures what it may still show.
@@ -89,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Time spent looking at the view isn't focus on any window.
         tracker.suspend(Self.overlaySuspension)
         let snapshot = catalog.snapshot()
-        thumbnails.retainOnly(registry.knownIDs)
+        thumbnails.retainOnly(registry.knownIDs.subtracting(registry.hiddenIDs))
         if !settings.showThumbnails { thumbnails.removeAll() }
         let focus = tracker.focusSummary(now: now)
 
@@ -107,6 +107,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model: model,
             shortcut: KeyboardShortcuts.getShortcut(for: .togglePause)?.description,
             onSelect: { [weak self] id in self?.returnTo(id) },
+            onHide: { [weak self] id in self?.hideWindow(id, in: model) },
+            onExcludeApp: { [weak self] id in self?.excludeApp(ofWindow: id, in: model) },
             onDismiss: { [weak self] in self?.overlay.dismiss(restoreFocus: true, reason: "clicked empty space") },
             onOpenSettings: { [weak self] in
                 self?.overlay.dismiss(restoreFocus: false, reason: "open settings")
@@ -129,7 +131,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func loadScreenCaptureDetails(snapshot: CatalogSnapshot, into model: OverlayModel) async {
         guard let content = await thumbnails.shareableContent(), !Task.isCancelled else { return }
 
-        let resolved = ThumbnailService.resolve(snapshot.windows.map(\.matcherWindow), hidden: snapshot.hidden, in: content)
+        let resolved = ThumbnailService.resolve(
+            snapshot.windows.map(\.matcherWindow), hidden: snapshot.hidden,
+            hiddenWindowIDs: registry.hiddenScreenCaptureWindows, in: content
+        )
         let extras = catalog.screenCaptureOnlyWindows(in: content, claimed: resolved.claimed)
         if !extras.isEmpty {
             for window in extras { shownWindows[window.id] = window }
@@ -143,7 +148,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for window in extras {
             if let id = window.screenCaptureWindowID, let scWindow = byWindowID[id] { targets[window.id] = scWindow }
         }
-        await thumbnails.capture(targets) { id, image in model.thumbnails[id] = image }
+        await thumbnails.capture(targets) { [weak self] id, image in
+            // A card hidden or excluded while its thumbnail was on the way stays gone.
+            guard self?.shownWindows[id] != nil else { return }
+            model.thumbnails[id] = image
+        }
     }
 
     private func cachedThumbnails(for windows: [CatalogWindow]) -> [UUID: CGImage] {
@@ -169,6 +178,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         overlay.dismiss(restoreFocus: false, reason: "card clicked")
         WindowActivator.bringToFront(window)
+    }
+
+    /// The card's window leaves the view and stays out until it closes: Pausa stops recording it and forgets
+    /// its focus time. Pausa doesn't recognize private browser windows, so this is how you keep one out.
+    private func hideWindow(_ id: UUID, in model: OverlayModel) {
+        guard let window = shownWindows.removeValue(forKey: id) else { return }
+        if window.element == nil, let windowID = window.screenCaptureWindowID {
+            registry.hide(screenCaptureWindow: windowID)
+        } else {
+            registry.hide(id)
+        }
+        model.removeCards([id])
+        thumbnails.remove(id)
+        Task { await tracker.forgetHistory(windowID: id) }
+        Log.overlay.notice("window hidden from its card")
+    }
+
+    /// Same as excluding the app in Settings: it's never recorded, captured or shown again, and its history goes.
+    private func excludeApp(ofWindow id: UUID, in model: OverlayModel) {
+        guard let bundleID = shownWindows[id]?.bundleID, !bundleID.isEmpty else { return }
+        settings.exclude(bundleID)
+        for removed in model.removeCards(ofApp: bundleID) { shownWindows[removed] = nil }
+        Log.overlay.notice("app excluded from its card")
     }
 
     /// AX only sees the current desktop, so Pausa remembers windows as you move between desktops

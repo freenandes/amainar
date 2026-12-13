@@ -43,7 +43,7 @@ enum WindowMatcher {
 
     /// One-to-one assignment, best scores first.
     ///
-    /// `hidden` windows (private browser windows) never get a match in `matches`, but they take part
+    /// `hidden` windows (hidden from their card) never get a match in `matches`, but they take part
     /// so a visible window can't be paired with their screen-capture window. They win ties.
     static func match(_ windows: [Window], hidden: [Window] = [], to candidates: [Candidate]) -> Result {
         var pairs: [(score: CGFloat, tieBreak: Int, window: UUID, isHidden: Bool, candidate: CGWindowID)] = []

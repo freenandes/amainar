@@ -5,6 +5,8 @@ struct OverlayView: View {
     /// e.g. "⌃⌥⌘P", shown in the close hint.
     var shortcut: String?
     var onSelect: (UUID) -> Void
+    var onHide: (UUID) -> Void
+    var onExcludeApp: (UUID) -> Void
     var onDismiss: () -> Void
     var onOpenSettings: () -> Void
     var onOpenSetup: () -> Void
@@ -24,9 +26,13 @@ struct OverlayView: View {
                     } else {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
                             ForEach(model.cards) { card in
-                                WindowCardView(card: card, thumbnail: model.thumbnails[card.id]) {
-                                    onSelect(card.id)
-                                }
+                                WindowCardView(
+                                    card: card,
+                                    thumbnail: model.thumbnails[card.id],
+                                    action: { onSelect(card.id) },
+                                    onHide: { onHide(card.id) },
+                                    onExcludeApp: { onExcludeApp(card.id) }
+                                )
                             }
                         }
                     }

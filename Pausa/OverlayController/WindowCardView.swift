@@ -4,6 +4,8 @@ struct WindowCardView: View {
     let card: WindowCard
     let thumbnail: CGImage?
     var action: () -> Void
+    var onHide: () -> Void
+    var onExcludeApp: () -> Void
 
     @State private var isHovered = false
 
@@ -25,11 +27,44 @@ struct WindowCardView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(CardButtonStyle())
+        .overlay(alignment: .topTrailing) { actionsButton }
+        .contextMenu { actions }
         .opacity(card.isBarelyStarted && !isHovered ? 0.45 : 1)
         .saturation(card.isBarelyStarted && !isHovered ? 0.4 : 1)
         .animation(.easeOut(duration: 0.12), value: isHovered)
         .onHover { isHovered = $0 }
         .accessibilityLabel(accessibilityText)
+        .accessibilityAction(named: "Hide This Window", onHide)
+        .modifier(ExcludeAppAccessibilityAction(card: card, perform: onExcludeApp))
+    }
+
+    /// Pausa doesn't recognize private browser windows, so any card can be taken out of the view.
+    @ViewBuilder private var actions: some View {
+        Button("Hide This Window", systemImage: "eye.slash", action: onHide)
+        if card.canExcludeApp {
+            Button("Always Exclude \(card.appName)", systemImage: "nosign", action: onExcludeApp)
+        }
+    }
+
+    /// Appears on hover, so cards stay plain; a right-click on the card opens the same menu.
+    private var actionsButton: some View {
+        Menu { actions } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 26, height: 26)
+                .background(.black.opacity(0.6), in: Circle())
+                .contentShape(Circle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Hide this window or exclude \(card.appName)")
+        .padding(20)
+        .opacity(isHovered ? 1 : 0)
+        .allowsHitTesting(isHovered)
+        .accessibilityHidden(true) // the card itself carries these actions
     }
 
     private var thumbnailView: some View {
@@ -108,6 +143,19 @@ struct WindowCardView: View {
         [card.appName, card.title, card.documentName, CardFormatting.focusSummary(card.focus)]
             .compactMap { $0 }
             .joined(separator: ". ")
+    }
+}
+
+private struct ExcludeAppAccessibilityAction: ViewModifier {
+    let card: WindowCard
+    var perform: () -> Void
+
+    func body(content: Content) -> some View {
+        if card.canExcludeApp {
+            content.accessibilityAction(named: "Always Exclude \(card.appName)", perform)
+        } else {
+            content
+        }
     }
 }
 

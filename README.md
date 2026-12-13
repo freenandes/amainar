@@ -14,9 +14,11 @@ Everything stays on your Mac. Pausa makes no network connections.
 - **Each card shows** a thumbnail of the window, the app's icon and name, its full title, the open document's file name when the app reports one and the title doesn't already show it, and the total focus time since Pausa started.
 - **Barely started is set apart.** Windows you spent less than a minute in are dimmed, so you can ignore them without guilt.
 - **Back in one click.** Clicking a card closes the view, brings that app forward and raises that exact window, even on another desktop or minimized. Esc, the shortcut again, or a click on empty space closes the view.
+- **Keep a window out.** Each card has a menu (the **…** button on hover, or right-click): **Hide This Window** takes it out of the view until it closes, stops recording it and forgets its focus time; **Always Exclude** *app* adds the app to the "Never recorded" list.
 - **Every desktop.** Windows on other desktops (Spaces) appear too.
 - **Focus history** is recorded in the background from launch. It pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
-- **Privacy by default.** Never recorded or shown: password managers (1Password, Bitwarden, Keychain Access, Passwords), private and incognito browser windows, and Pausa itself. You can add any app to that list.
+- **Privacy by default.** Never recorded or shown: password managers (1Password, Bitwarden, Keychain Access, Passwords), Tor Browser and Mullvad Browser, and Pausa itself. You can add any app to that list, in Settings or from its card.
+- **Private browser windows aren't recognized yet.** They show up and are recorded like any other window. Hide one from its card, or exclude the browser. (Telling them apart by title proved too fragile: every browser words it differently, in every language. Chromium browsers can say which windows are incognito, which Pausa will ask before v1; a browser extension will cover browsers fully in v2.)
 
 ## Using it
 
@@ -96,7 +98,7 @@ Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptur
 - **The signed build can't be borrowed.** It has the hardened runtime and no `get-task-allow`, so no other process can load its own code into Pausa or attach to it as a debugger and then act with Pausa's permissions. The cost: a debugger can't attach to it either.
 - **No App Sandbox.** The Accessibility API doesn't work in the sandbox, so Pausa can't go on the Mac App Store. It's meant to be distributed directly, notarized.
 - **No private APIs.** Window matching between Accessibility and ScreenCaptureKit uses process, position, size and title only, never `_AXUIElementGetWindow` or similar.
-- **Accessibility only sees the current desktop.** Pausa remembers windows as you visit desktops. For desktops you haven't visited since launch it lists windows through ScreenCaptureKit, except browsers, whose private windows can only be recognized by title through Accessibility.
+- **Accessibility only sees the current desktop.** Pausa remembers windows as you visit desktops. For desktops you haven't visited since launch it lists windows through ScreenCaptureKit. A window hidden from its card while only ScreenCaptureKit saw it stays hidden once you visit its desktop: the first Accessibility window that matches it there takes over.
 - **The global shortcut is a standard macOS hotkey.** Pausa never reads your typing (no keyboard event tap). Consequences: keys that macOS or another app already uses never reach Pausa, and "secure keyboard input" (password fields, a stuck login window) blocks hotkeys for every app. Pausa warns about the latter in its menu and in Settings.
 - **macOS may refuse to bring a menu bar app forward.** Since macOS 14, activating an app is only a request. Pausa's windows are ordered to the front regardless ([`Foreground`](Pausa/App/Foreground.swift)), and the bird's-eye view is a non-activating panel, like Spotlight.
 - **Thumbnails trigger the screen-recording indicator**, so Pausa captures only when the view opens, and never writes them to disk.
@@ -115,9 +117,10 @@ Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptur
 
 ## Roadmap
 
-- **v0** (now): menu bar, shortcut, focus logging, bird's-eye view with thumbnails, click to return, exclusions. No AI.
+- **v0** (now): menu bar, shortcut, focus logging, bird's-eye view with thumbnails, click to return, exclusions, hiding a window or excluding its app from its card. No AI.
+- **Before v1:** recognize incognito windows in Chromium browsers (Chrome, Edge, Brave and others) by asking the browser, and keep them out.
 - **v1:** text recognition on each thumbnail plus an on-device model (Apple Foundation Models, macOS 26) writes one plain sentence per window ("You were adjusting the pricing section"), loaded progressively.
-- **v2:** per-app detail: browser tabs, Claude Code sessions, Mail, VS Code; more detail when a card is expanded.
+- **v2:** per-app detail: browsers handled fully by a browser extension (tabs, tab groups, private windows), Claude Code sessions, Mail, VS Code; more detail when a card is expanded.
 - **v3:** a short narrative of the session and a suggested next step.
 
 ## License

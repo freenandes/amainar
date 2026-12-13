@@ -20,6 +20,10 @@ final class ThumbnailService {
         cache = cache.filter { ids.contains($0.key) }
     }
 
+    func remove(_ id: UUID) {
+        cache[id] = nil
+    }
+
     func removeAll() {
         cache.removeAll()
     }
@@ -30,13 +34,15 @@ final class ThumbnailService {
         return try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
     }
 
-    /// Pairs catalog windows with their screen-capture windows. `hidden` windows claim theirs and get none.
+    /// Pairs catalog windows with their screen-capture windows. `hidden` windows claim theirs and get none;
+    /// `hiddenWindowIDs` (hidden while only ScreenCaptureKit saw them) go to no one.
     static func resolve(
         _ windows: [WindowMatcher.Window],
         hidden: [WindowMatcher.Window],
+        hiddenWindowIDs: Set<CGWindowID> = [],
         in content: SCShareableContent
     ) -> (targets: [UUID: SCWindow], claimed: Set<CGWindowID>) {
-        let scWindows = content.windows.filter { $0.windowLayer == 0 }
+        let scWindows = content.windows.filter { $0.windowLayer == 0 && !hiddenWindowIDs.contains($0.windowID) }
         let result = WindowMatcher.match(
             windows,
             hidden: hidden,

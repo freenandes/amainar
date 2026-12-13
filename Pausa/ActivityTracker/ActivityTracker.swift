@@ -23,8 +23,8 @@ final class ActivityTracker {
     /// Shorter focus periods (passing through while ⌘Tabbing) aren't recorded.
     static let minimumDuration: TimeInterval = 1
 
-    /// Decides whether an app or window must not be recorded (exclusions, private windows).
-    var shouldIgnore: (_ bundleID: String?, _ windowTitle: String?) -> Bool = { _, _ in false }
+    /// Apps that must not be recorded, or even observed (exclusions).
+    var shouldIgnore: (_ bundleID: String?) -> Bool = { _ in false }
 
     private let registry: WindowRegistry
     private let store: FocusLogStore
@@ -98,6 +98,17 @@ final class ActivityTracker {
         }
     }
 
+    /// Drops a window's history from memory and from the log (after it gets hidden from its card).
+    func forgetHistory(windowID: UUID) async {
+        intervals.removeAll { $0.windowID == windowID }
+        if open?.target.windowID == windowID { open = nil }
+        do {
+            try await store.removeEntries(windowID: windowID)
+        } catch {
+            Log.tracker.error("could not remove a window's history: \(error.localizedDescription, privacy: .private)")
+        }
+    }
+
     func deleteAllHistory() async {
         intervals.removeAll()
         if let current = open {
@@ -147,7 +158,7 @@ final class ActivityTracker {
               let app = NSWorkspace.shared.frontmostApplication,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
               // Excluded apps aren't observed or read at all, not just left out of the log.
-              !shouldIgnore(app.bundleIdentifier, nil)
+              !shouldIgnore(app.bundleIdentifier)
         else {
             detachObserver()
             return nil
@@ -157,16 +168,17 @@ final class ActivityTracker {
         attachObserver(pid: pid, window: window)
 
         guard let window else { return nil }
-        let title = AX.string(window, kAXTitleAttribute) ?? ""
-        guard !shouldIgnore(app.bundleIdentifier, title) else { return nil }
+        // Windows hidden from their card aren't recorded; their title isn't even read.
+        let windowID = registry.id(for: window, pid: pid)
+        guard !registry.isHidden(windowID) else { return nil }
 
         return Target(
-            windowID: registry.id(for: window, pid: pid),
+            windowID: windowID,
             element: window,
             pid: pid,
             bundleID: app.bundleIdentifier ?? "",
             appName: app.localizedName ?? app.bundleIdentifier ?? "Unknown",
-            title: title,
+            title: AX.string(window, kAXTitleAttribute) ?? "",
             document: AX.string(window, kAXDocumentAttribute)
         )
     }

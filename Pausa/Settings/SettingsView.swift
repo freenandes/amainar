@@ -80,7 +80,7 @@ struct SettingsView: View {
             } header: {
                 Text("Never recorded")
             } footer: {
-                Text("Excluded apps are never logged, captured or shown, and excluding an app removes its existing history. Private and incognito browser windows are always skipped.")
+                Text("Excluded apps are never logged, captured or shown, and excluding an app removes its existing history. Pausa doesn't recognize private browser windows yet: to keep one out, choose Hide This Window on its card, or exclude the browser.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
