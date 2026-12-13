@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !AppEnvironment.isRunningTests else { return }
+        AX.limitWaitingForHungApps()
 
         let shouldIgnore: (String?, String?) -> Bool = { [settings] bundleID, title in
             settings.exclusions.shouldIgnore(bundleID: bundleID, windowTitle: title)
