@@ -1,27 +1,20 @@
 import Foundation
 
-/// What Pausa never records, captures or shows. Pure, so it's unit-tested.
+/// The apps Pausa never records, captures or shows. Pure, so it's unit-tested.
+///
+/// Private browser windows aren't recognized: matching their titles proved too fragile (each browser words
+/// them differently in each language, and some say nothing). Each card can hide its window or exclude its app.
 struct ExclusionList: Equatable, Sendable {
-    /// Password managers, excluded out of the box.
+    /// Excluded out of the box: password managers, and browsers whose every window is private.
     static let defaultBundleIDs: [String] = [
         "com.1password.1password",      // 1Password 8
         "com.agilebits.onepassword7",   // 1Password 7
         "com.bitwarden.desktop",        // Bitwarden
         "com.apple.keychainaccess",     // Keychain Access
         "com.apple.Passwords",          // Passwords
+        "org.torproject.torbrowser",    // Tor Browser
+        "net.mullvad.mullvadbrowser",   // Mullvad Browser
     ]
-
-    /// Browsers whose private windows are detected by title.
-    static let browserBundleIDs: Set<String> = [
-        "com.apple.safari", "com.apple.safaritechnologypreview",
-        "com.google.chrome", "com.google.chrome.beta", "com.google.chrome.canary", "org.chromium.chromium",
-        "org.mozilla.firefox", "org.mozilla.firefoxdeveloperedition", "org.mozilla.nightly",
-        "com.microsoft.edgemac", "com.microsoft.edgemac.beta", "com.microsoft.edgemac.dev",
-        "com.brave.browser", "company.thebrowser.browser", "com.vivaldi.vivaldi", "com.operasoftware.opera",
-    ]
-
-    /// Title markers browsers add to private windows. Matching errs on the side of hiding.
-    static let privateWindowMarkers = ["private browsing", "incognito", "inprivate", "(private)"]
 
     var bundleIDs: [String]
     /// Pausa itself: always excluded, can't be removed.
@@ -36,22 +29,6 @@ struct ExclusionList: Equatable, Sendable {
         guard let bundleID = bundleID?.lowercased(), !bundleID.isEmpty else { return false }
         if bundleID == ownBundleID?.lowercased() { return true }
         return bundleIDs.contains { $0.lowercased() == bundleID }
-    }
-
-    static func isBrowser(_ bundleID: String?) -> Bool {
-        guard let bundleID else { return false }
-        return browserBundleIDs.contains(bundleID.lowercased())
-    }
-
-    static func isPrivateWindow(bundleID: String?, title: String?) -> Bool {
-        guard let bundleID = bundleID?.lowercased(), browserBundleIDs.contains(bundleID),
-              let title = title?.lowercased(), !title.isEmpty else { return false }
-        return privateWindowMarkers.contains { title.contains($0) }
-    }
-
-    /// `windowTitle` is nil when deciding about a whole app.
-    func shouldIgnore(bundleID: String?, windowTitle: String?) -> Bool {
-        isExcluded(bundleID: bundleID) || Self.isPrivateWindow(bundleID: bundleID, title: windowTitle)
     }
 
     mutating func add(_ bundleID: String) {

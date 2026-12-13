@@ -52,8 +52,18 @@ actor FocusLogStore {
 
     /// Rewrites the log without the given app's entries (used when an app is excluded).
     func removeEntries(bundleID: String) throws {
+        let id = bundleID.lowercased()
+        try removeEntries { $0.bundleID.lowercased() == id }
+    }
+
+    /// Rewrites the log without the given window's entries (used when a window is hidden from its card).
+    func removeEntries(windowID: UUID) throws {
+        try removeEntries { $0.windowID == windowID }
+    }
+
+    private func removeEntries(where shouldRemove: (FocusInterval) -> Bool) throws {
         let all = try readAll()
-        let kept = all.filter { $0.bundleID.lowercased() != bundleID.lowercased() }
+        let kept = all.filter { !shouldRemove($0) }
         guard kept.count != all.count else { return }
         var data = Data()
         for interval in kept {

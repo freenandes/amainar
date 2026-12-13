@@ -13,26 +13,25 @@ enum CardFormatting {
         return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
     }
 
-    /// "just now", "3 min ago", "2 h ago", "1 d ago".
-    static func relativeTime(since date: Date, now: Date) -> String {
-        let seconds = Int(max(0, now.timeIntervalSince(date)))
-        if seconds < 60 { return "just now" }
-        let minutes = seconds / 60
-        if minutes < 60 { return "\(minutes) min ago" }
-        let hours = minutes / 60
-        if hours < 24 { return "\(hours) h ago" }
-        return "\(hours / 24) d ago"
-    }
-
-    /// Footer line: "12 min of focus · 3 min ago".
-    static func focusSummary(_ focus: WindowFocus?, now: Date) -> String {
+    /// Footer line: "12 min of focus". How recent it was shows in the order of the cards.
+    static func focusSummary(_ focus: WindowFocus?) -> String {
         guard let focus else { return "Not focused since Pausa started" }
-        return "\(focusDuration(focus.total)) of focus · \(relativeTime(since: focus.lastFocus, now: now))"
+        return "\(focusDuration(focus.total)) of focus"
     }
 
-    static func title(_ title: String, appName: String) -> String {
+    /// The window's title, or "Untitled window" (the card names the app right above it).
+    static func title(_ title: String) -> String {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Untitled \(appName) window" : trimmed
+        return trimmed.isEmpty ? "Untitled window" : trimmed
+    }
+
+    /// A window as a menu item, like its card: "Google Chrome — Inbox", on one line, long titles ending in "…".
+    /// Just "Claude" when the title is only the app's name, rather than saying it twice.
+    static func menuTitle(_ cardTitle: String, appName: String, maxLength: Int = 60) -> String {
+        let oneLine = cardTitle.split(whereSeparator: \.isNewline).joined(separator: " ")
+        if oneLine.caseInsensitiveCompare(appName) == .orderedSame { return appName }
+        let short = oneLine.count > maxLength ? String(oneLine.prefix(maxLength - 1)) + "…" : oneLine
+        return "\(appName) — \(short)"
     }
 
     /// File name from `kAXDocumentAttribute`, or nil when it adds nothing to the title.

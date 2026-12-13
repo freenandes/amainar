@@ -126,9 +126,9 @@ final class ShortcutRecording {
             stop()
         case .clear:
             clear()
-        case .needsModifier:
+        case .needsTwoModifiers:
             NSSound.beep()
-            show("Include ⌘ Command, ⌃ Control or ⌥ Option — for example ⌃⌥⌘P.", warning: true)
+            show("Hold two of ⌘ Command, ⌃ Control and ⌥ Option, for example ⌃⌥⌘P. With one, apps lose their own shortcuts (⌘C would stop copying).", warning: true)
         case .optionAlone:
             NSSound.beep()
             show("Option alone types special characters (⌥P types π). Add ⌘ Command or ⌃ Control.", warning: true)

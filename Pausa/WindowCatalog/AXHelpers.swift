@@ -6,10 +6,15 @@ enum AX {
     /// Hung apps must not freeze Pausa.
     static let messagingTimeout: Float = 0.25
 
+    /// Applies `messagingTimeout` to every element in this process. Call once at launch, before any other AX call.
+    /// Set on one element, a timeout covers only that element, not the windows read from it, which would keep
+    /// the system default (1.5 s per call on macOS 27).
+    static func limitWaitingForHungApps() {
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), messagingTimeout)
+    }
+
     static func application(pid: pid_t) -> AXUIElement {
-        let element = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(element, messagingTimeout)
-        return element
+        AXUIElementCreateApplication(pid)
     }
 
     static func rawValue(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
@@ -54,7 +59,7 @@ enum AX {
         string(element, kAXRoleAttribute) == kAXWindowRole && string(element, kAXSubroleAttribute) == kAXStandardWindowSubrole
     }
 
-    /// Standard windows of an app on the current desktop (AX doesn't report other Spaces), plus minimised ones.
+    /// Standard windows of an app on the current desktop (AX doesn't report other Spaces), plus minimized ones.
     static func standardWindows(ofAppWithPID pid: pid_t) -> [AXUIElement] {
         elements(application(pid: pid), kAXWindowsAttribute).filter(isStandardWindow)
     }

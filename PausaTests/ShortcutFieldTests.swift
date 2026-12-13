@@ -4,21 +4,31 @@ import Testing
 @testable import Pausa
 
 struct ShortcutCaptureTests {
-    private let p = 35, k = 40, escape = 53, delete = 51, f5 = 96
+    private let p = 35, k = 40, c = 8, v = 9, q = 12, a = 0, escape = 53, delete = 51, f5 = 96
 
-    @Test func acceptsCombinationsWithCommandOrControl() {
+    @Test func acceptsTwoOrMoreOfCommandControlOption() {
         #expect(ShortcutCapture.interpret(keyCode: p, modifiers: [.control, .option, .command]) == .accept(.init(.p, modifiers: [.control, .option, .command])))
-        #expect(ShortcutCapture.interpret(keyCode: k, modifiers: [.command, .shift]) == .accept(.init(.k, modifiers: [.command, .shift])))
         #expect(ShortcutCapture.interpret(keyCode: p, modifiers: [.control, .option]) == .accept(.init(.p, modifiers: [.control, .option])))
+        #expect(ShortcutCapture.interpret(keyCode: k, modifiers: [.command, .option, .shift]) == .accept(.init(.k, modifiers: [.command, .option, .shift])))
     }
 
     @Test func ignoresCapsLockAndFn() {
         #expect(ShortcutCapture.interpret(keyCode: p, modifiers: [.control, .option, .capsLock, .function]) == .accept(.init(.p, modifiers: [.control, .option])))
     }
 
-    @Test func plainKeysAndShiftNeedAModifier() {
-        #expect(ShortcutCapture.interpret(keyCode: p, modifiers: []) == .needsModifier)
-        #expect(ShortcutCapture.interpret(keyCode: p, modifiers: [.shift]) == .needsModifier)
+    @Test func plainKeysAndShiftNeedModifiers() {
+        #expect(ShortcutCapture.interpret(keyCode: p, modifiers: []) == .needsTwoModifiers)
+        #expect(ShortcutCapture.interpret(keyCode: p, modifiers: [.shift]) == .needsTwoModifiers)
+    }
+
+    /// A global shortcut takes its keys from every app: ⌘C, ⌘V and ⌘Q would stop working everywhere.
+    @Test func oneModifierIsRefused() {
+        for key in [c, v, q] {
+            #expect(ShortcutCapture.interpret(keyCode: key, modifiers: [.command]) == .needsTwoModifiers)
+        }
+        #expect(ShortcutCapture.interpret(keyCode: k, modifiers: [.command, .shift]) == .needsTwoModifiers)
+        #expect(ShortcutCapture.interpret(keyCode: c, modifiers: [.control]) == .needsTwoModifiers)
+        #expect(ShortcutCapture.interpret(keyCode: a, modifiers: [.control, .shift]) == .needsTwoModifiers)
     }
 
     @Test func optionAloneIsForTyping() {
@@ -32,8 +42,9 @@ struct ShortcutCaptureTests {
         #expect(ShortcutCapture.interpret(keyCode: escape, modifiers: [.control, .option]) == .accept(.init(.escape, modifiers: [.control, .option])))
     }
 
-    @Test func functionKeysWorkAlone() {
+    @Test func functionKeysWorkAloneOrWithAnyModifier() {
         #expect(ShortcutCapture.interpret(keyCode: f5, modifiers: []) == .accept(.init(.f5)))
+        #expect(ShortcutCapture.interpret(keyCode: f5, modifiers: [.command]) == .accept(.init(.f5, modifiers: [.command])))
     }
 }
 
@@ -73,6 +84,9 @@ struct ShortcutRecordingTests {
             recording.start()
             defer { recording.stop() }
             recording.handle(keyCode: 35, modifiers: [.option])
+            #expect(recording.isWaiting)
+            #expect(recording.hintIsWarning)
+            recording.handle(keyCode: 8, modifiers: [.command]) // ⌘C
             #expect(recording.isWaiting)
             #expect(recording.hintIsWarning)
             #expect(KeyboardShortcuts.getShortcut(for: name) == .init(.p, modifiers: [.control, .option, .command]))

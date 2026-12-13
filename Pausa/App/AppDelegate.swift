@@ -1,5 +1,6 @@
 import AppKit
 import KeyboardShortcuts
+@preconcurrency import ScreenCaptureKit
 
 @main
 @MainActor
@@ -25,20 +26,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var detailsTask: Task<Void, Never>?
     /// Windows behind the cards currently on screen.
     private var shownWindows: [UUID: CatalogWindow] = [:]
+    /// Windows hidden from their card, listed in the view's header while it's open.
+    private var hiddenWindows: [UUID: CatalogWindow] = [:]
+    /// Hidden while the view is open. Their history goes when it closes, so showing one again right away loses nothing.
+    private var newlyHidden: Set<UUID> = []
+    /// What ScreenCaptureKit listed when the view opened, to capture a window shown again.
+    private var screenCaptureContent: SCShareableContent?
     private var workspaceTokens: [NSObjectProtocol] = []
 
     private static let overlaySuspension = "overlay"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !AppEnvironment.isRunningTests else { return }
+        AX.limitWaitingForHungApps()
 
-        let shouldIgnore: (String?, String?) -> Bool = { [settings] bundleID, title in
-            settings.exclusions.shouldIgnore(bundleID: bundleID, windowTitle: title)
+        let isExcluded: (String?) -> Bool = { [settings] bundleID in
+            settings.exclusions.isExcluded(bundleID: bundleID)
         }
-        tracker.shouldIgnore = shouldIgnore
-        catalog.shouldIgnore = shouldIgnore
+        tracker.shouldIgnore = isExcluded
+        catalog.shouldIgnore = isExcluded
         settings.onExcluded = { [weak self] bundleID in
             guard let self else { return }
+            // The cache isn't indexed by app; the next view recaptures what it may still show.
+            thumbnails.removeAll()
             Task { await self.tracker.forgetHistory(bundleID: bundleID) }
         }
 
@@ -49,6 +59,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             detailsTask?.cancel()
             detailsTask = nil
             shownWindows = [:]
+            hiddenWindows = [:]
+            screenCaptureContent = nil
+            let forgotten = newlyHidden
+            newlyHidden = []
+            Task { for id in forgotten { await self.tracker.forgetHistory(windowID: id) } }
             tracker.resume(Self.overlaySuspension)
         }
 
@@ -86,11 +101,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Time spent looking at the view isn't focus on any window.
         tracker.suspend(Self.overlaySuspension)
         let snapshot = catalog.snapshot()
-        thumbnails.retainOnly(registry.knownIDs)
+        thumbnails.retainOnly(registry.knownIDs.subtracting(registry.hiddenIDs))
         if !settings.showThumbnails { thumbnails.removeAll() }
         let focus = tracker.focusSummary(now: now)
 
         shownWindows = Dictionary(uniqueKeysWithValues: snapshot.windows.map { ($0.id, $0) })
+        hiddenWindows = Dictionary(uniqueKeysWithValues: snapshot.hidden.map { ($0.id, $0) })
         let notice: OverlayModel.Notice? =
             !AXIsProcessTrusted() ? .needsAccessibility
             : (settings.showThumbnails && !thumbnails.hasPermission ? .thumbnailsOff : nil)
@@ -98,13 +114,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             cards: Self.sorted(snapshot.windows.map { WindowCard(window: $0, focus: focus[$0.id]) }),
             thumbnails: cachedThumbnails(for: snapshot.windows),
             notice: notice,
-            now: now
+            hiddenCards: snapshot.hidden.map { WindowCard(window: $0, focus: nil) }
         )
 
         overlay.show(OverlayView(
             model: model,
             shortcut: KeyboardShortcuts.getShortcut(for: .togglePause)?.description,
             onSelect: { [weak self] id in self?.returnTo(id) },
+            onHide: { [weak self] id in self?.hideWindow(id, in: model) },
+            onExcludeApp: { [weak self] id in self?.excludeApp(ofWindow: id, in: model) },
+            onShowHidden: { [weak self] id in self?.showHiddenWindow(id, in: model) },
+            onShowAllHidden: { [weak self] in self?.showAllHiddenWindows(in: model) },
             onDismiss: { [weak self] in self?.overlay.dismiss(restoreFocus: true, reason: "clicked empty space") },
             onOpenSettings: { [weak self] in
                 self?.overlay.dismiss(restoreFocus: false, reason: "open settings")
@@ -126,9 +146,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// then thumbnails as they arrive.
     private func loadScreenCaptureDetails(snapshot: CatalogSnapshot, into model: OverlayModel) async {
         guard let content = await thumbnails.shareableContent(), !Task.isCancelled else { return }
+        screenCaptureContent = content
 
-        let resolved = ThumbnailService.resolve(snapshot.windows.map(\.matcherWindow), hidden: snapshot.hidden, in: content)
-        let extras = catalog.screenCaptureOnlyWindows(in: content, claimed: resolved.claimed)
+        let resolved = ThumbnailService.resolve(
+            snapshot.windows.map(\.matcherWindow), hidden: snapshot.hidden.map(\.matcherWindow),
+            hiddenWindowIDs: registry.hiddenScreenCaptureWindows, in: content
+        )
+        let screenCaptureOnly = catalog.screenCaptureOnlyWindows(in: content, claimed: resolved.claimed)
+        for window in screenCaptureOnly.hidden {
+            hiddenWindows[window.id] = window
+            model.hiddenCards.append(WindowCard(window: window, focus: nil))
+        }
+        let extras = screenCaptureOnly.shown
         if !extras.isEmpty {
             for window in extras { shownWindows[window.id] = window }
             model.cards = Self.sorted(model.cards + extras.map { WindowCard(window: $0, focus: nil) })
@@ -141,7 +170,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for window in extras {
             if let id = window.screenCaptureWindowID, let scWindow = byWindowID[id] { targets[window.id] = scWindow }
         }
-        await thumbnails.capture(targets) { id, image in model.thumbnails[id] = image }
+        await thumbnails.capture(targets) { [weak self] id, image in
+            // A card hidden or excluded while its thumbnail was on the way stays gone.
+            guard self?.shownWindows[id] != nil else { return }
+            model.thumbnails[id] = image
+        }
     }
 
     private func cachedThumbnails(for windows: [CatalogWindow]) -> [UUID: CGImage] {
@@ -167,6 +200,75 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         overlay.dismiss(restoreFocus: false, reason: "card clicked")
         WindowActivator.bringToFront(window)
+    }
+
+    /// The card's window leaves the view and stays out until it closes or you show it again from the header:
+    /// Pausa stops recording it and, once the view closes, forgets its focus time. Pausa doesn't recognize private
+    /// browser windows, so this is how you keep one out.
+    private func hideWindow(_ id: UUID, in model: OverlayModel) {
+        guard let window = shownWindows.removeValue(forKey: id) else { return }
+        if window.element == nil, let windowID = window.screenCaptureWindowID {
+            registry.hide(screenCaptureWindow: windowID)
+        } else {
+            registry.hide(id)
+        }
+        hiddenWindows[id] = window
+        newlyHidden.insert(id)
+        model.hideCard(id)
+        thumbnails.remove(id)
+        Log.overlay.notice("window hidden from its card")
+    }
+
+    /// Same as excluding the app in Settings: it's never recorded, captured or shown again, and its history goes.
+    private func excludeApp(ofWindow id: UUID, in model: OverlayModel) {
+        guard let bundleID = shownWindows[id]?.bundleID, !bundleID.isEmpty else { return }
+        settings.exclude(bundleID)
+        for removed in model.removeCards(ofApp: bundleID) {
+            shownWindows[removed] = nil
+            hiddenWindows[removed] = nil
+        }
+        Log.overlay.notice("app excluded from its card")
+    }
+
+    /// Puts a hidden window's card back; Pausa records it again from now on.
+    private func showHiddenWindow(_ id: UUID, in model: OverlayModel) {
+        guard let window = hiddenWindows.removeValue(forKey: id) else { return }
+        if window.element == nil, let windowID = window.screenCaptureWindowID {
+            registry.unhide(screenCaptureWindow: windowID)
+        } else {
+            registry.unhide(id)
+        }
+        newlyHidden.remove(id)
+        shownWindows[id] = window
+        model.showHiddenCard(id, order: Self.sorted)
+        captureThumbnail(of: window, into: model)
+        Log.overlay.notice("hidden window shown again")
+    }
+
+    private func showAllHiddenWindows(in model: OverlayModel) {
+        for id in model.hiddenCards.map(\.id) { showHiddenWindow(id, in: model) }
+    }
+
+    /// A card shown again has no thumbnail yet: capture it, as the others were when the view opened.
+    private func captureThumbnail(of window: CatalogWindow, into model: OverlayModel) {
+        guard settings.showThumbnails, let content = screenCaptureContent else { return }
+        let target: SCWindow?
+        if window.element == nil {
+            target = content.windows.first { $0.windowID == window.screenCaptureWindowID }
+        } else {
+            target = ThumbnailService.resolve(
+                shownWindows.values.filter { $0.element != nil }.map(\.matcherWindow),
+                hidden: hiddenWindows.values.filter { $0.element != nil }.map(\.matcherWindow),
+                hiddenWindowIDs: registry.hiddenScreenCaptureWindows, in: content
+            ).targets[window.id]
+        }
+        guard let target else { return }
+        Task { [weak self] in
+            await self?.thumbnails.capture([window.id: target]) { id, image in
+                guard self?.shownWindows[id] != nil else { return }
+                model.thumbnails[id] = image
+            }
+        }
     }
 
     /// AX only sees the current desktop, so Pausa remembers windows as you move between desktops

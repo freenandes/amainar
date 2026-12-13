@@ -38,32 +38,13 @@ struct ExclusionListTests {
         #expect(list.bundleIDs.isEmpty)
     }
 
-    @Test(arguments: [
-        ("org.mozilla.firefox", "Inbox — Private Browsing", true),
-        ("com.google.Chrome", "New Tab - Google Chrome (Incognito)", true),
-        ("com.microsoft.edgemac", "New InPrivate tab - Microsoft Edge", true),
-        ("com.brave.Browser", "Search (Private)", true),
-        ("com.apple.Safari", "Apple", false),
-        ("com.google.Chrome", "Pricing page", false),
-        // Markers only count in browsers.
-        ("com.apple.TextEdit", "Incognito notes.txt", false),
-    ])
-    func privateWindowDetection(bundleID: String, title: String, expected: Bool) {
-        #expect(ExclusionList.isPrivateWindow(bundleID: bundleID, title: title) == expected)
-    }
-
-    @Test func recognisesBrowsers() {
-        #expect(ExclusionList.isBrowser("com.google.Chrome"))
-        #expect(ExclusionList.isBrowser("com.apple.Safari"))
-        #expect(!ExclusionList.isBrowser("com.apple.TextEdit"))
-        #expect(!ExclusionList.isBrowser(nil))
-    }
-
-    @Test func shouldIgnoreCombinesAppAndWindowRules() {
+    /// Every window of these is private, and their titles don't say so.
+    @Test func alwaysPrivateBrowsersExcludedByDefault() {
         let list = ExclusionList(ownBundleID: own)
-        #expect(list.shouldIgnore(bundleID: "com.bitwarden.desktop", windowTitle: nil))
-        #expect(list.shouldIgnore(bundleID: "org.mozilla.firefox", windowTitle: "x — Private Browsing"))
-        #expect(!list.shouldIgnore(bundleID: "org.mozilla.firefox", windowTitle: nil))
-        #expect(!list.shouldIgnore(bundleID: "org.mozilla.firefox", windowTitle: "Docs"))
+        #expect(list.isExcluded(bundleID: "org.torproject.torbrowser"))
+        #expect(list.isExcluded(bundleID: "net.mullvad.mullvadbrowser"))
+        for id in ["com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox"] {
+            #expect(!list.isExcluded(bundleID: id), "\(id) should show its windows")
+        }
     }
 }

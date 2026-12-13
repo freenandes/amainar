@@ -49,7 +49,7 @@ struct SettingsView: View {
             } header: {
                 Text("Shortcut")
             } footer: {
-                Text("Click the shortcut, then press the new keys; there's no need to remove the old one first. Pick a combination you don't use elsewhere — three modifiers rarely clash. ⌃ is Control, ⇧ is Shift.")
+                Text("Click the shortcut, then press the new keys; there's no need to remove the old one first. It needs at least two of ⌘, ⌃ and ⌥; three rarely clash with other apps. ⌃ is Control, ⇧ is Shift.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -75,11 +75,12 @@ struct SettingsView: View {
                     addMenu
                     Spacer()
                     Button("Restore Defaults") { settings.restoreDefaults() }
+                        .help("Adds back the apps excluded by default. Apps you added stay excluded.")
                 }
             } header: {
                 Text("Never recorded")
             } footer: {
-                Text("Excluded apps are never logged, captured or shown, and excluding an app removes its existing history. Private and incognito browser windows are always skipped.")
+                Text("Excluded apps are never logged, captured or shown, and excluding an app removes its existing history. Pausa doesn't recognize private browser windows yet: to keep one out, choose Hide This Window on its card, or exclude the browser.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

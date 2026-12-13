@@ -20,6 +20,10 @@ final class ThumbnailService {
         cache = cache.filter { ids.contains($0.key) }
     }
 
+    func remove(_ id: UUID) {
+        cache[id] = nil
+    }
+
     func removeAll() {
         cache.removeAll()
     }
@@ -30,13 +34,15 @@ final class ThumbnailService {
         return try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
     }
 
-    /// Pairs catalog windows with their screen-capture windows. `hidden` windows claim theirs and get none.
+    /// Pairs catalog windows with their screen-capture windows. `hidden` windows claim theirs and get none;
+    /// `hiddenWindowIDs` (hidden while only ScreenCaptureKit saw them) go to no one.
     static func resolve(
         _ windows: [WindowMatcher.Window],
         hidden: [WindowMatcher.Window],
+        hiddenWindowIDs: Set<CGWindowID> = [],
         in content: SCShareableContent
     ) -> (targets: [UUID: SCWindow], claimed: Set<CGWindowID>) {
-        let scWindows = content.windows.filter { $0.windowLayer == 0 }
+        let scWindows = content.windows.filter { $0.windowLayer == 0 && !hiddenWindowIDs.contains($0.windowID) }
         let result = WindowMatcher.match(
             windows,
             hidden: hidden,
@@ -49,7 +55,7 @@ final class ThumbnailService {
         return (result.matches.compactMapValues { byID[$0] }, result.claimed)
     }
 
-    /// Captures thumbnails, calling `update` as each one arrives. Off-screen windows (minimised,
+    /// Captures thumbnails, calling `update` as each one arrives. Off-screen windows (minimized,
     /// other desktops) may come back blank; those keep their last cached thumbnail instead.
     func capture(_ targets: [UUID: SCWindow], update: @escaping @MainActor (UUID, CGImage) -> Void) async {
         await withTaskGroup(of: (UUID, CGImage?).self) { group in
@@ -83,7 +89,7 @@ final class ThumbnailService {
         return try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
     }
 
-    /// True when the image is fully transparent or a single flat colour.
+    /// True when the image is fully transparent or a single flat color.
     nonisolated static func looksBlank(_ image: CGImage) -> Bool {
         let side = 8
         var pixels = [UInt8](repeating: 0, count: side * side * 4)

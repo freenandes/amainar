@@ -75,7 +75,7 @@ struct WindowMatcherTests {
     }
 
     @Test func onScreenWindowNeverMatchesOffScreenCapture() {
-        // A private window on another desktop, same frame (both maximised).
+        // A private window on another desktop, same frame (both maximized).
         let normal = WindowMatcher.Window(id: UUID(), pid: 10, title: "Docs", frame: frame, expectedOnScreen: true)
         let result = WindowMatcher.match([normal], to: [
             .init(windowID: 1, pid: 10, title: "Docs", frame: frame, isOnScreen: false),

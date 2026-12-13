@@ -16,10 +16,6 @@ final class ActivityTracker {
         let appName: String
         let title: String
         let document: String?
-
-        func isSameFocus(as other: Target) -> Bool {
-            windowID == other.windowID && title == other.title && document == other.document
-        }
     }
 
     static let pollInterval: TimeInterval = 2
@@ -27,8 +23,8 @@ final class ActivityTracker {
     /// Shorter focus periods (passing through while ⌘Tabbing) aren't recorded.
     static let minimumDuration: TimeInterval = 1
 
-    /// Decides whether an app or window must not be recorded (exclusions, private windows).
-    var shouldIgnore: (_ bundleID: String?, _ windowTitle: String?) -> Bool = { _, _ in false }
+    /// Apps that must not be recorded, or even observed (exclusions).
+    var shouldIgnore: (_ bundleID: String?) -> Bool = { _ in false }
 
     private let registry: WindowRegistry
     private let store: FocusLogStore
@@ -98,7 +94,18 @@ final class ActivityTracker {
         do {
             try await store.removeEntries(bundleID: bundleID)
         } catch {
-            NSLog("Pausa: could not remove history for \(bundleID): \(error)")
+            Log.tracker.error("could not remove an app's history: \(error.localizedDescription, privacy: .private)")
+        }
+    }
+
+    /// Drops a window's history from memory and from the log (after it gets hidden from its card).
+    func forgetHistory(windowID: UUID) async {
+        intervals.removeAll { $0.windowID == windowID }
+        if open?.target.windowID == windowID { open = nil }
+        do {
+            try await store.removeEntries(windowID: windowID)
+        } catch {
+            Log.tracker.error("could not remove a window's history: \(error.localizedDescription, privacy: .private)")
         }
     }
 
@@ -110,7 +117,7 @@ final class ActivityTracker {
         do {
             try await store.deleteAll()
         } catch {
-            NSLog("Pausa: could not delete focus log: \(error)")
+            Log.tracker.error("could not delete the focus log: \(error.localizedDescription, privacy: .private)")
         }
     }
 
@@ -119,7 +126,13 @@ final class ActivityTracker {
     func refresh(now: Date = .now) {
         guard suspensions.isEmpty, !isIdle else { return }
         let target = currentTarget()
-        if let open, let target, open.target.isSameFocus(as: target) { return }
+        if let open, let target, open.target.windowID == target.windowID {
+            // Same window, maybe a new title (another tab, a page loading, a counter): the period goes on and
+            // keeps the latest title. Ending it here would drop the focus time of windows whose title changes
+            // more than once a second, since periods under `minimumDuration` aren't recorded.
+            self.open?.target = target
+            return
+        }
         closeOpen(at: now)
         if let target {
             open = (target, now)
@@ -143,7 +156,9 @@ final class ActivityTracker {
     private func currentTarget() -> Target? {
         guard AXIsProcessTrusted(),
               let app = NSWorkspace.shared.frontmostApplication,
-              app.processIdentifier != ProcessInfo.processInfo.processIdentifier
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+              // Excluded apps aren't observed or read at all, not just left out of the log.
+              !shouldIgnore(app.bundleIdentifier)
         else {
             detachObserver()
             return nil
@@ -153,16 +168,17 @@ final class ActivityTracker {
         attachObserver(pid: pid, window: window)
 
         guard let window else { return nil }
-        let title = AX.string(window, kAXTitleAttribute) ?? ""
-        guard !shouldIgnore(app.bundleIdentifier, title) else { return nil }
+        // Windows hidden from their card aren't recorded; their title isn't even read.
+        let windowID = registry.id(for: window, pid: pid)
+        guard !registry.isHidden(windowID) else { return nil }
 
         return Target(
-            windowID: registry.id(for: window, pid: pid),
+            windowID: windowID,
             element: window,
             pid: pid,
             bundleID: app.bundleIdentifier ?? "",
             appName: app.localizedName ?? app.bundleIdentifier ?? "Unknown",
-            title: title,
+            title: AX.string(window, kAXTitleAttribute) ?? "",
             document: AX.string(window, kAXDocumentAttribute)
         )
     }
@@ -175,7 +191,7 @@ final class ActivityTracker {
         intervals.append(interval)
         let store = self.store
         Task.detached(priority: .utility) {
-            do { try await store.append(interval) } catch { NSLog("Pausa: could not write focus log: \(error)") }
+            do { try await store.append(interval) } catch { Log.tracker.error("could not write the focus log: \(error.localizedDescription, privacy: .private)") }
         }
     }
 

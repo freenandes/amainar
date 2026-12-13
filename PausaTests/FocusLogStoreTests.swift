@@ -35,6 +35,20 @@ struct FocusLogStoreTests {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    @Test func removeEntriesForOneWindow() async throws {
+        let store = FocusLogStore(fileURL: url)
+        let keep = interval(start: 1)
+        let drop = interval(start: 2)
+        try await store.append(keep)
+        try await store.append(drop)
+        try await store.append(FocusInterval(windowID: drop.windowID, bundleID: "com.example", appName: "Example", pid: 42,
+                                             title: "Renamed", document: nil, start: Date(timeIntervalSince1970: 3),
+                                             end: Date(timeIntervalSince1970: 40)))
+        try await store.removeEntries(windowID: drop.windowID)
+        #expect(try await store.readAll() == [keep])
+        try? FileManager.default.removeItem(at: directory)
+    }
+
     @Test func deleteAllRemovesFile() async throws {
         let store = FocusLogStore(fileURL: url)
         try await store.append(interval())

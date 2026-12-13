@@ -29,18 +29,19 @@ struct CatalogWindow: Identifiable {
 
 struct CatalogSnapshot {
     var windows: [CatalogWindow] = []
-    /// Windows that must never be shown or captured (private browser windows). Kept only so
-    /// thumbnail matching can't hand their picture to another window.
-    var hidden: [WindowMatcher.Window] = []
+    /// Windows hidden from their card: never shown as cards or captured. Listed so they can be shown again,
+    /// and so thumbnail matching can't hand their picture to another window.
+    var hidden: [CatalogWindow] = []
 }
 
 /// Enumerates open windows of regular apps across desktops, using public APIs only:
-/// - the current desktop and minimised windows, via AX;
+/// - the current desktop and minimized windows, via AX;
 /// - windows on other desktops that Pausa saw before (AX elements stay valid off-desktop);
 /// - windows on desktops not visited since launch, via ScreenCaptureKit (no AX element).
 @MainActor
 final class WindowCatalog {
-    var shouldIgnore: (_ bundleID: String?, _ windowTitle: String?) -> Bool = { _, _ in false }
+    /// Apps left alone entirely (exclusions).
+    var shouldIgnore: (_ bundleID: String?) -> Bool = { _ in false }
 
     private let registry: WindowRegistry
     private static let minimumSize = CGSize(width: 80, height: 60)
@@ -54,7 +55,7 @@ final class WindowCatalog {
     /// - Parameter pid: only this app's windows; nil for every app.
     func learnVisibleWindows(pid: pid_t? = nil) {
         guard AXIsProcessTrusted() else { return }
-        for app in regularApps() where pid == nil || app.processIdentifier == pid {
+        for app in regularApps() where (pid == nil || app.processIdentifier == pid) && !shouldIgnore(app.bundleIdentifier) {
             for window in AX.standardWindows(ofAppWithPID: app.processIdentifier) {
                 _ = registry.id(for: window, pid: app.processIdentifier)
             }
@@ -67,7 +68,7 @@ final class WindowCatalog {
         registry.pruneDeadWindows()
 
         var seen = Set<UUID>()
-        for app in regularApps() where !shouldIgnore(app.bundleIdentifier, nil) {
+        for app in regularApps() where !shouldIgnore(app.bundleIdentifier) {
             for window in AX.standardWindows(ofAppWithPID: app.processIdentifier) {
                 let id = registry.id(for: window, pid: app.processIdentifier)
                 seen.insert(id)
@@ -78,7 +79,7 @@ final class WindowCatalog {
         for entry in registry.entries where !seen.contains(entry.id) {
             guard let app = NSRunningApplication(processIdentifier: entry.pid),
                   app.activationPolicy == .regular, !app.isTerminated,
-                  !shouldIgnore(app.bundleIdentifier, nil),
+                  !shouldIgnore(app.bundleIdentifier),
                   AX.isStandardWindow(entry.element)
             else { continue }
             add(entry.element, id: entry.id, app: app, onOtherDesktop: true, to: &result)
@@ -87,9 +88,10 @@ final class WindowCatalog {
     }
 
     /// Windows on desktops not visited since Pausa started: only ScreenCaptureKit lists them.
-    /// Browsers are left out, because their private windows can't be recognised without AX.
-    func screenCaptureOnlyWindows(in content: SCShareableContent, claimed: Set<CGWindowID>) -> [CatalogWindow] {
-        var result: [CatalogWindow] = []
+    /// `hidden` are the ones hidden from their card.
+    func screenCaptureOnlyWindows(in content: SCShareableContent, claimed: Set<CGWindowID>) -> (shown: [CatalogWindow], hidden: [CatalogWindow]) {
+        registry.retainHiddenScreenCaptureWindows(Set(content.windows.map(\.windowID)))
+        var result: (shown: [CatalogWindow], hidden: [CatalogWindow]) = ([], [])
         var kept = Set<CGWindowID>()
         for window in content.windows
         where window.windowLayer == 0 && !window.isOnScreen && window.isActive && !claimed.contains(window.windowID) {
@@ -97,12 +99,11 @@ final class WindowCatalog {
                   let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular,
                   let title = window.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
                   window.frame.width >= Self.minimumSize.width, window.frame.height >= Self.minimumSize.height,
-                  !ExclusionList.isBrowser(app.bundleIdentifier),
-                  !shouldIgnore(app.bundleIdentifier, nil), !shouldIgnore(app.bundleIdentifier, title)
+                  !shouldIgnore(app.bundleIdentifier)
             else { continue }
 
             kept.insert(window.windowID)
-            result.append(CatalogWindow(
+            let catalogWindow = CatalogWindow(
                 id: registry.id(forScreenCaptureWindow: window.windowID),
                 element: nil,
                 pid: pid,
@@ -116,7 +117,12 @@ final class WindowCatalog {
                 isAppHidden: app.isHidden,
                 isOnOtherDesktop: true,
                 screenCaptureWindowID: window.windowID
-            ))
+            )
+            if registry.isHidden(screenCaptureWindow: window.windowID) {
+                result.hidden.append(catalogWindow)
+            } else {
+                result.shown.append(catalogWindow)
+            }
         }
         registry.retainScreenCaptureWindows(kept)
         return result
@@ -151,8 +157,8 @@ final class WindowCatalog {
             isAppHidden: app.isHidden,
             isOnOtherDesktop: onOtherDesktop && !isMinimized
         )
-        if shouldIgnore(app.bundleIdentifier, title) {
-            result.hidden.append(window.matcherWindow)
+        if registry.isHidden(id) {
+            result.hidden.append(window)
         } else {
             result.windows.append(window)
         }

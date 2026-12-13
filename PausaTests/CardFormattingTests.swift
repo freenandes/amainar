@@ -13,23 +13,15 @@ struct CardFormattingTests {
         #expect(CardFormatting.focusDuration(seconds) == expected)
     }
 
-    @Test(arguments: [
-        (10.0, "just now"), (60, "1 min ago"), (59 * 60, "59 min ago"),
-        (2 * 3600, "2 h ago"), (3 * 86400, "3 d ago"), (-30, "just now"),
-    ] as [(TimeInterval, String)])
-    func relativeTime(secondsAgo: TimeInterval, expected: String) {
-        #expect(CardFormatting.relativeTime(since: now - secondsAgo, now: now) == expected)
-    }
-
     @Test func focusSummaryLine() {
         let focus = WindowFocus(total: 12 * 60, lastFocus: now - 180)
-        #expect(CardFormatting.focusSummary(focus, now: now) == "12 min of focus · 3 min ago")
-        #expect(CardFormatting.focusSummary(nil, now: now) == "Not focused since Pausa started")
+        #expect(CardFormatting.focusSummary(focus) == "12 min of focus")
+        #expect(CardFormatting.focusSummary(nil) == "Not focused since Pausa started")
     }
 
-    @Test func emptyTitleFallsBackToAppName() {
-        #expect(CardFormatting.title("  ", appName: "Notes") == "Untitled Notes window")
-        #expect(CardFormatting.title("Budget", appName: "Numbers") == "Budget")
+    @Test func emptyTitleSaysUntitled() {
+        #expect(CardFormatting.title("  ") == "Untitled window")
+        #expect(CardFormatting.title("Budget") == "Budget")
     }
 
     @Test func documentNameFromFileURL() {
@@ -46,5 +38,15 @@ struct CardFormattingTests {
     @Test func documentNameMissing() {
         #expect(CardFormatting.documentName(nil, title: "x") == nil)
         #expect(CardFormatting.documentName("", title: "x") == nil)
+    }
+
+    @Test func menuTitleNamesTheAppOnOneLine() {
+        #expect(CardFormatting.menuTitle("Inbox", appName: "Google Chrome") == "Google Chrome — Inbox")
+        #expect(CardFormatting.menuTitle("Claude", appName: "Claude") == "Claude")
+        #expect(CardFormatting.menuTitle("Untitled window", appName: "Notes") == "Notes — Untitled window")
+        #expect(CardFormatting.menuTitle("Two\nlines", appName: "Mail") == "Mail — Two lines")
+        let long = String(repeating: "a", count: 80)
+        #expect(CardFormatting.menuTitle(long, appName: "Safari", maxLength: 60) == "Safari — " + String(repeating: "a", count: 59) + "…")
+        #expect(CardFormatting.menuTitle(String(repeating: "a", count: 60), appName: "Safari", maxLength: 60) == "Safari — " + String(repeating: "a", count: 60))
     }
 }
