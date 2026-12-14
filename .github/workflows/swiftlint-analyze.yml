@@ -1,0 +1,44 @@
+name: SwiftLint analyzer
+
+# Safety net for the analyzer rules (unused code and imports), which need a clean macOS build: macOS minutes
+# count 10× on a private repo, so this runs weekly on main, only if Swift code changed that week, and on
+# demand (Actions › SwiftLint analyzer › Run workflow). Before each PR, agents run the same check locally:
+# `scripts/build.sh --analyze` (AGENTS.md).
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays, 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  changed:
+    # A Linux job decides, so a quiet week costs no macOS minutes.
+    runs-on: ubuntu-latest
+    outputs:
+      swift: ${{ steps.check.outputs.swift }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: check
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] \
+            || [ -n "$(git log --since='8 days ago' --format=%H -- '*.swift' .swiftlint.yml)" ]; then
+            echo "swift=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "swift=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  analyze:
+    needs: changed
+    if: needs.changed.outputs.swift == 'true'
+    runs-on: macos-latest
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install SwiftLint and XcodeGen
+        run: brew install swiftlint xcodegen
+      # A clean ad-hoc build (tests included), then `swiftlint analyze --strict` on its compiler log.
+      - name: Build and analyze
+        run: scripts/build.sh --analyze

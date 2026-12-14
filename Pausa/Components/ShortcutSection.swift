@@ -200,48 +200,57 @@ struct ShortcutRows: View {
 
     var body: some View {
         Group {
-            if model.shortcut == nil && !model.isRecording {
-                LabeledContent {
-                    Button(Copy.Shortcut.set) { model.startRecording() }
-                } label: {
-                    RowLabel(title: Copy.Shortcut.noneTitle, caption: Copy.Shortcut.noneCaption)
-                }
-            } else {
-                LabeledContent {
-                    HStack(spacing: 8) {
-                        noticeIcon
-                        recordButton
-                    }
-                } label: {
-                    RowLabel(
-                        title: Copy.Shortcut.title,
-                        caption: caption,
-                        // While recording the row keeps one height, whatever the caption says.
-                        reservedCaption: model.isRecording ? Copy.Shortcut.recordingCaption : nil
-                    )
-                }
-            }
-
-            if model.shortcut == nil {
-                LabeledContent {
-                    Button(Copy.Shortcut.useDefault) { model.useDefault() }
-                        .disabled(model.isRecording)
-                } label: {
-                    RowLabel(title: Copy.Shortcut.useDefaultTitle(model.defaultShortcut.description))
-                }
-            } else if showsRemove {
-                LabeledContent {
-                    Button(Copy.Shortcut.remove) { model.remove() }
-                        .disabled(model.isRecording)
-                } label: {
-                    RowLabel(title: Copy.Shortcut.removeTitle)
-                }
-            }
+            shortcutRow
+            defaultOrRemoveRow
         }
         .onDisappear { model.cancelRecording() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in model.cancelRecording() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in model.cancelRecording() }
         .onReceive(NotificationCenter.default.publisher(for: ShortcutModel.shortcutDidChange)) { _ in model.refresh() }
+    }
+
+    @ViewBuilder
+    private var shortcutRow: some View {
+        if model.shortcut == nil && !model.isRecording {
+            LabeledContent {
+                Button(Copy.Shortcut.set) { model.startRecording() }
+            } label: {
+                RowLabel(title: Copy.Shortcut.noneTitle, caption: Copy.Shortcut.noneCaption)
+            }
+        } else {
+            LabeledContent {
+                HStack(spacing: 8) {
+                    noticeIcon
+                    recordButton
+                }
+            } label: {
+                RowLabel(
+                    title: Copy.Shortcut.title,
+                    caption: caption,
+                    // While recording the row keeps one height, whatever the caption says.
+                    reservedCaption: model.isRecording ? Copy.Shortcut.recordingCaption : nil
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var defaultOrRemoveRow: some View {
+        if model.shortcut == nil {
+            LabeledContent {
+                Button(Copy.Shortcut.useDefault) { model.useDefault() }
+                    .disabled(model.isRecording)
+            } label: {
+                RowLabel(title: Copy.Shortcut.useDefaultTitle(model.defaultShortcut.description))
+            }
+        } else if showsRemove {
+            LabeledContent {
+                Button(Copy.Shortcut.remove) { model.remove() }
+                    .disabled(model.isRecording)
+            } label: {
+                RowLabel(title: Copy.Shortcut.removeTitle)
+            }
+        }
     }
 
     private var caption: String {

@@ -74,22 +74,26 @@ struct OverlayView: View {
                             .help("Show the last window you were in on each desktop first, whatever the order.")
                     }
                     if !model.hiddenCards.isEmpty {
-                        hiddenMenu
+                        HiddenWindowsMenu(cards: model.hiddenCards, onShow: onShowHidden, onShowAll: onShowAllHidden)
                     }
                 }
             }
             Spacer()
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
-                Text(shortcut.map { "\($0) or esc to close" } ?? "esc to close")
-                    .font(.callout)
-                    .foregroundStyle(.tertiary)
-                Button(action: onOpenSettings) {
-                    Label("Settings", systemImage: "gearshape")
-                }
-                .buttonStyle(.bordered)
-                .keyboardShortcut(",", modifiers: .command)
-                .help("Pausa Settings (⌘,)")
+            closeHintAndSettings
+        }
+    }
+
+    private var closeHintAndSettings: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            Text(shortcut.map { "\($0) or esc to close" } ?? "esc to close")
+                .font(.callout)
+                .foregroundStyle(.tertiary)
+            Button(action: onOpenSettings) {
+                Label("Settings", systemImage: "gearshape")
             }
+            .buttonStyle(.bordered)
+            .keyboardShortcut(",", modifiers: .command)
+            .help("Pausa Settings (⌘,)")
         }
     }
 
@@ -113,45 +117,6 @@ struct OverlayView: View {
         .help("How the windows are ordered")
     }
 
-    /// Windows hidden from their card stay listed here until they close: pick one to show it again.
-    /// Each reads as its card does: the app's icon and name, then the title.
-    private var hiddenMenu: some View {
-        Menu {
-            ForEach(model.hiddenCards.sorted(by: Self.byAppThenTitle)) { card in
-                Button { onShowHidden(card.id) } label: {
-                    Label {
-                        Text(card.menuTitle)
-                    } icon: {
-                        if let icon = card.appIcon { Image(nsImage: Self.menuIcon(icon)) }
-                    }
-                }
-            }
-            if model.hiddenCards.count > 1 {
-                Divider()
-                Button("Show All", action: onShowAllHidden)
-            }
-        } label: {
-            Label("\(model.hiddenCards.count) hidden", systemImage: "eye.slash")
-                .font(.callout)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.borderless)
-        .fixedSize()
-        .help("Windows you hid. Choose one to show it again.")
-    }
-
-    private static func byAppThenTitle(_ a: WindowCard, _ b: WindowCard) -> Bool {
-        let byApp = a.appName.localizedStandardCompare(b.appName)
-        return byApp == .orderedSame ? a.menuTitle.localizedStandardCompare(b.menuTitle) == .orderedAscending : byApp == .orderedAscending
-    }
-
-    /// App icons come large, and menus draw an image at its own size.
-    private static func menuIcon(_ icon: NSImage) -> NSImage {
-        let small = (icon.copy() as? NSImage) ?? NSImage(size: .zero)
-        small.size = NSSize(width: 16, height: 16)
-        return small
-    }
-
     private var subtitle: String {
         switch model.cards.count {
         case 0: model.hiddenCards.isEmpty ? "No open windows" : "No windows shown"
@@ -170,6 +135,44 @@ struct OverlayView: View {
             .font(.title3)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, minHeight: 200)
+    }
+}
+
+/// Windows hidden from their card stay listed here until they close: pick one to show it again.
+/// Each reads as its card does: the app's icon and name, then the title.
+private struct HiddenWindowsMenu: View {
+    let cards: [WindowCard]
+    var onShow: (UUID) -> Void
+    var onShowAll: () -> Void
+
+    var body: some View {
+        Menu {
+            ForEach(cards.sorted(by: Self.byAppThenTitle)) { card in
+                Button { onShow(card.id) } label: {
+                    Label {
+                        Text(card.menuTitle)
+                    } icon: {
+                        if let icon = card.appIcon { Image(nsImage: icon.menuIcon) }
+                    }
+                }
+            }
+            if cards.count > 1 {
+                Divider()
+                Button("Show All", action: onShowAll)
+            }
+        } label: {
+            Label("\(cards.count) hidden", systemImage: "eye.slash")
+                .font(.callout)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.borderless)
+        .fixedSize()
+        .help("Windows you hid. Choose one to show it again.")
+    }
+
+    private static func byAppThenTitle(_ a: WindowCard, _ b: WindowCard) -> Bool {
+        let byApp = a.appName.localizedStandardCompare(b.appName)
+        return byApp == .orderedSame ? a.menuTitle.localizedStandardCompare(b.menuTitle) == .orderedAscending : byApp == .orderedAscending
     }
 }
 

@@ -93,6 +93,23 @@ final class WindowRegistry {
         hiddenScreenCaptureWindows.remove(windowID)
     }
 
+    /// Hides a window from its card: by AX element, or by `CGWindowID` while only ScreenCaptureKit sees it.
+    func hide(_ window: CatalogWindow) {
+        if window.element == nil, let windowID = window.screenCaptureWindowID {
+            hide(screenCaptureWindow: windowID)
+        } else {
+            hide(window.id)
+        }
+    }
+
+    func unhide(_ window: CatalogWindow) {
+        if window.element == nil, let windowID = window.screenCaptureWindowID {
+            unhide(screenCaptureWindow: windowID)
+        } else {
+            unhide(window.id)
+        }
+    }
+
     func isHidden(_ id: UUID) -> Bool {
         hiddenIDs.contains(id)
     }
@@ -118,14 +135,6 @@ final class WindowRegistry {
         for entry in entriesByID.values where !AX.isAlive(entry.element) {
             remove(entry)
         }
-    }
-
-    func removeAll() {
-        ids.removeAll()
-        entriesByID.removeAll()
-        screenCaptureIDs.removeAll()
-        hiddenIDs.removeAll()
-        hiddenScreenCaptureWindows.removeAll()
     }
 
     private func remove(_ entry: Entry) {

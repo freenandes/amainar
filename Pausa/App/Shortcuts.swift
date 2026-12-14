@@ -11,6 +11,20 @@ extension KeyboardShortcuts.Shortcut {
     static let pausaDefault = Self(.p, modifiers: [.control, .option, .command])
 }
 
+/// Diagnostics for the shortcut. Logs only the shortcut Pausa stores, never other keys.
+@MainActor
+enum ShortcutLog {
+    static func start() {
+        Log.hotkey.notice("shortcut is \(KeyboardShortcuts.getShortcut(for: .togglePause)?.description ?? "none", privacy: .public)")
+        NotificationCenter.default.addObserver(forName: ShortcutModel.shortcutDidChange, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                let shortcut = KeyboardShortcuts.getShortcut(for: .togglePause)
+                Log.hotkey.notice("shortcut set to \(shortcut.map { ShortcutText.spelledOut($0) } ?? "none", privacy: .public)")
+            }
+        }
+    }
+}
+
 enum ShortcutMigration {
     private static let key = "migratedShortcutToControlOptionCommandP"
     /// The first default (two modifiers).

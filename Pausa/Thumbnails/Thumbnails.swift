@@ -6,7 +6,7 @@ import Foundation
 /// Captures happen only while the bird's-eye view opens — never in the background, since macOS shows
 /// its screen-recording indicator on every capture. Kept in memory only; never written to disk.
 @MainActor
-final class ThumbnailService {
+final class Thumbnails {
     nonisolated static let maxPixelWidth: CGFloat = 640
 
     private var cache: [UUID: CGImage] = [:]
@@ -14,7 +14,9 @@ final class ThumbnailService {
     /// Never prompts; the prompt belongs to onboarding.
     var hasPermission: Bool { CGPreflightScreenCaptureAccess() }
 
-    func cachedImage(for id: UUID) -> CGImage? { cache[id] }
+    func cachedImages(for ids: [UUID]) -> [UUID: CGImage] {
+        cache.filter { ids.contains($0.key) }
+    }
 
     func retainOnly(_ ids: Set<UUID>) {
         cache = cache.filter { ids.contains($0.key) }

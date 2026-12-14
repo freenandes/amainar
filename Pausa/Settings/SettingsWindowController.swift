@@ -10,7 +10,7 @@ import SwiftUI
 /// Like macOS's own tab view controller, each pane is built once and kept: switching only swaps them, so the
 /// new pane is there on the click, and the window animates to its height.
 @MainActor
-final class SettingsWindowController: NSObject, NSToolbarDelegate {
+final class SettingsWindowController {
     static let contentWidth: CGFloat = 440
     /// A hidden pane is this tall, so it never shows a scroll bar and is always measured at the full width.
     private static let hiddenPaneHeight: CGFloat = 10_000
@@ -24,6 +24,11 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
     private var hostHeights: [SettingsPane: NSLayoutConstraint] = [:]
     private var contentHeights: [SettingsPane: CGFloat] = [:]
     private var shownPane: SettingsPane?
+    private lazy var toolbar = SettingsToolbar(selected: settings.settingsPane) { [weak self] pane in
+        guard let self, pane != shownPane else { return }
+        settings.settingsPane = pane
+        showPane(pane, animate: true)
+    }
     private var observers: [NSObjectProtocol] = []
 
     init(settings: SettingsStore, hasHistory: @escaping () async -> Bool, deleteHistory: @escaping () async -> Void) {
@@ -78,13 +83,7 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
             hostHeights[pane] = attach(host, to: container)
         }
         container.layoutSubtreeIfNeeded()
-
-        let toolbar = NSToolbar(identifier: "PausaSettings")
-        toolbar.delegate = self
-        toolbar.displayMode = .iconAndLabel
-        toolbar.allowsUserCustomization = false
-        toolbar.selectedItemIdentifier = identifier(settings.settingsPane)
-        window.toolbar = toolbar
+        window.toolbar = toolbar.toolbar
         window.toolbarStyle = .preference
 
         // Moved to a smaller display, or the resolution changed: fit again.
@@ -126,45 +125,9 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
                 hostHeights[shownPane]?.constant = Self.hiddenPaneHeight
             }
             shownPane = pane
-            window.toolbar?.selectedItemIdentifier = identifier(pane)
+            toolbar.select(pane)
         }
         fit(window, animate: animate)
-    }
-
-    // MARK: - Toolbar
-
-    private func identifier(_ pane: SettingsPane) -> NSToolbarItem.Identifier {
-        NSToolbarItem.Identifier(pane.rawValue)
-    }
-
-    nonisolated func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        SettingsPane.allCases.map { NSToolbarItem.Identifier($0.rawValue) }
-    }
-
-    nonisolated func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarAllowedItemIdentifiers(toolbar)
-    }
-
-    nonisolated func toolbarSelectableItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarAllowedItemIdentifiers(toolbar)
-    }
-
-    nonisolated func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
-        MainActor.assumeIsolated {
-            guard let pane = SettingsPane(rawValue: itemIdentifier.rawValue) else { return nil }
-            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-            item.label = pane.title
-            item.image = NSImage(systemSymbolName: pane.symbol, accessibilityDescription: pane.title)
-            item.target = self
-            item.action = #selector(selectPane(_:))
-            return item
-        }
-    }
-
-    @objc private func selectPane(_ sender: NSToolbarItem) {
-        guard let pane = SettingsPane(rawValue: sender.itemIdentifier.rawValue), pane != shownPane else { return }
-        settings.settingsPane = pane
-        showPane(pane, animate: true)
     }
 
     // MARK: - Size
@@ -230,5 +193,54 @@ final class SettingsWindowController: NSObject, NSToolbarDelegate {
                 await self.history.refresh()
             }
         }
+    }
+}
+
+/// The Settings toolbar: one selectable item per pane.
+@MainActor
+final class SettingsToolbar: NSObject, NSToolbarDelegate {
+    let toolbar = NSToolbar(identifier: "PausaSettings")
+    private let onSelect: (SettingsPane) -> Void
+
+    init(selected: SettingsPane, onSelect: @escaping (SettingsPane) -> Void) {
+        self.onSelect = onSelect
+        super.init()
+        toolbar.delegate = self
+        toolbar.displayMode = .iconAndLabel
+        toolbar.allowsUserCustomization = false
+        select(selected)
+    }
+
+    func select(_ pane: SettingsPane) {
+        toolbar.selectedItemIdentifier = NSToolbarItem.Identifier(pane.rawValue)
+    }
+
+    nonisolated func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        SettingsPane.allCases.map { NSToolbarItem.Identifier($0.rawValue) }
+    }
+
+    nonisolated func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        toolbarAllowedItemIdentifiers(toolbar)
+    }
+
+    nonisolated func toolbarSelectableItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        toolbarAllowedItemIdentifiers(toolbar)
+    }
+
+    nonisolated func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        MainActor.assumeIsolated {
+            guard let pane = SettingsPane(rawValue: itemIdentifier.rawValue) else { return nil }
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = pane.title
+            item.image = NSImage(systemSymbolName: pane.symbol, accessibilityDescription: pane.title)
+            item.target = self
+            item.action = #selector(selectPane(_:))
+            return item
+        }
+    }
+
+    @objc private func selectPane(_ sender: NSToolbarItem) {
+        guard let pane = SettingsPane(rawValue: sender.itemIdentifier.rawValue) else { return }
+        onSelect(pane)
     }
 }

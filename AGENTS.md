@@ -38,13 +38,13 @@ pause, see every open window with what you were doing there, go back.
 
 ## Architecture (as built, v0)
 
-- **App/**: `AppDelegate` wires everything. `StatusItemController` (left-click pauses, right-click menu), `Shortcuts` (default ⌃⌥⌘P), `Foreground` (orders windows front even when macOS declines activation), `Confirmation` (destructive alerts as sheets: Cancel is the prominent default for Return and Esc, the action a plain grey button; the user chose this over macOS's red action button), `SecureInput`, `Log`.
-- **ActivityTracker/**: `NSWorkspace` app activation + `AXObserver` (focused window, main window, title) on the frontmost app + 2 s poll. Ends a focus period on idle (5 min), sleep, lock, screensaver and while the view is open. Appends JSON Lines to `~/Library/Application Support/Pausa/focus-log.jsonl` (actor `FocusLogStore`). Keeps the windows in focus, one per desktop (`WindowsInFocus`): AX lists only the desktop on screen, so a window it lists on the same display shares the new window's desktop.
+- **App/**: `AppDelegate` wires everything and opens the bird's-eye view. `StatusItemController` (left-click pauses, right-click menu), `Shortcuts` (default ⌃⌥⌘P), `Foreground` (orders windows front even when macOS declines activation), `Confirmation` (destructive alerts as sheets: Cancel is the prominent default for Return and Esc, the action a plain grey button; the user chose this over macOS's red action button), `SecureInput`, `Log`, `ShortcutLog` (the shortcut, never other keys).
+- **ActivityTracker/**: `NSWorkspace` app activation + `AXObserver` (`FocusObserver`: focused window, main window, title) on the frontmost app + 2 s poll. Ends a focus period on idle (5 min), sleep, lock, screensaver and while the view is open. `FocusHistory` keeps the periods in memory and appends them as JSON Lines to `~/Library/Application Support/Pausa/focus-log.jsonl` (actor `FocusLogStore`). Keeps the windows in focus, one per desktop (`WindowsInFocus`): AX lists only the desktop on screen, so a window it lists on the same display shares the new window's desktop.
 - **WindowCatalog/**: AX only sees the current desktop, so `WindowRegistry` remembers AX elements as desktops are visited; windows on unvisited desktops come from ScreenCaptureKit only. `WindowRegistry` also holds the windows hidden from their card: by AX element, or by `CGWindowID` until AX first sees them (then the matching on-screen AX window takes over).
-- **ThumbnailService/**: `SCShareableContent` + `SCScreenshotManager` with `SCContentFilter(desktopIndependentWindow:)`, only while the view opens (every capture shows the recording indicator). `WindowMatcher` pairs windows; hidden windows take part as decoys so their picture can't go to another window. In-memory cache only.
-- **OverlayController/**: borderless full-screen non-activating `NSPanel` on all Spaces (like Spotlight); grid of cards ordered by the header's choice (recently opened, most focus, first opened, where "opened" is the first focus Pausa recorded; `WindowOrder`, remembered in `SettingsStore`) with an optional "Currently in focus first"; only the windows in focus are at full strength; each card has a menu (hover button or right-click): Hide This Window, Always Exclude *app*; the header's "N hidden" menu shows hidden windows again; Esc, the shortcut or empty-space click closes; `WindowActivator` unminimizes, raises (`AXRaise`) and activates.
+- **Thumbnails/**: `SCShareableContent` + `SCScreenshotManager` with `SCContentFilter(desktopIndependentWindow:)`, only while the view opens (every capture shows the recording indicator). `WindowMatcher` pairs windows; hidden windows take part as decoys so their picture can't go to another window. In-memory cache only.
+- **OverlayController/**: borderless full-screen non-activating `NSPanel` on all Spaces (like Spotlight); `OverlaySession` is one opening of the view (its cards, thumbnails as they arrive, the card actions); grid of cards ordered by the header's choice (recently opened, most focus, first opened, where "opened" is the first focus Pausa recorded; `WindowOrder`, remembered in `SettingsStore`) with an optional "Currently in focus first"; only the windows in focus are at full strength; each card has a menu (hover button or right-click): Hide This Window, Always Exclude *app*; the header's "N hidden" menu shows hidden windows again; Esc, the shortcut or empty-space click closes; `WindowActivator` unminimizes, raises (`AXRaise`) and activates.
 - **Components/**: one component per idea, shared by Settings and onboarding: `PermissionRows` (+ `PermissionStatus`, live), `ShortcutRows` (+ `ShortcutModel`: set, recording, warning, blocked, none), `ToggleRow`, `OpenAtLoginRow`, `RowLabel`. `LiveRefresh` keeps them current with one 1 s timer that runs only while Settings or onboarding is visible. All their copy lives in `App/Copy.swift`.
-- **Settings/**: AppKit window titled "Pausa Settings" with a `.preference` toolbar (General, Privacy; reopens on the last one), sized to the active pane's height and capped to its screen (`WindowFit`), past which it scrolls. Each pane is its own SwiftUI host, built once and hidden when not shown, so switching is instant; the window animates to the pane's height through `animator()`, never `setFrame(_:display:animate:)`, which blocks drawing and clicks until it ends. Grouped SwiftUI forms; `ExclusionList`, `SettingsStore` (UserDefaults), `LoginItem` (`SMAppService`).
+- **Settings/**: AppKit window titled "Pausa Settings" with a `.preference` toolbar (`SettingsToolbar`: General, Privacy; reopens on the last one), sized to the active pane's height and capped to its screen (`WindowFit`), past which it scrolls. Each pane is its own SwiftUI host, built once and hidden when not shown, so switching is instant; the window animates to the pane's height through `animator()`, never `setFrame(_:display:animate:)`, which blocks drawing and clicks until it ends. Grouped SwiftUI forms; `NeverRecordedList`, `ExclusionList`, `SettingsStore` (UserDefaults), `LoginItem` (`SMAppService`).
 - **Onboarding/**: welcome window (no title, fits its content) built from the shared components; shown at launch until setup is finished, and when Pausa is invoked (shortcut, menu bar icon) or opened again without Accessibility before then; after setup, those open Settings › Privacy instead (`SetupWindow`). Opening Pausa again with Accessibility shows nothing.
 - **Core/**: pure, unit-tested logic (focus stats, formatting, shortcut rules and the reserved-shortcut list, shortcut text, history retention, window fitting, which setup window to show).
 
@@ -80,6 +80,8 @@ KeyboardShortcuts, pinned to 2.4.0; keep it unless the user decides otherwise.
 ## Workflow
 
 - After every change: `scripts/build.sh --test` (all tests pass), then `scripts/build.sh` (signed build). Fix errors before reporting done.
+- Run swiftlint before saying you're done. Fix the code, not the limits.
+- Never edit .swiftlint.yml, hooks or CI limits unless I ask.
 - To try a build: quit only the running Pausa (find its pid with `pgrep -f 'build/Build/Products/Debug/Pausa.app'`), then `open build/Build/Products/Debug/Pausa.app`. Never kill other processes.
 - When a step needs the user (granting permissions, pressing the shortcut, checking something on screen), stop and say exactly what to do.
 - Commit or push only when the user asks.
@@ -91,9 +93,30 @@ by reverting one merge. GitHub can't enforce this on a private repo on the free 
 
 1. Start from an up-to-date `main` on a new branch: `git switch main && git pull && git switch -c <type>/<short-name>`
    (types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`).
-2. Commit there, push the branch, and open a pull request with `gh pr create`: what changed, why, and how it was tested
-   (tests, signed build, what the user checked on screen).
-3. Don't merge it yourself. The user reviews and merges.
+2. If the branch changes Swift code, run `scripts/build.sh --analyze` and fix what it reports (see "SwiftLint and CI" below).
+3. Commit there, push the branch, and open a pull request with `gh pr create`: what changed, why, and how it was tested
+   (tests, signed build, analyzer, what the user checked on screen).
+4. Don't merge it yourself. The user reviews and merges.
+
+### SwiftLint and CI: the analyzer runs before each pull request, not in CI
+
+GitHub Actions minutes are limited on the free plan, and on a private repo a macOS minute counts as 10. So CI only
+runs what's cheap, and the analyzer, which needs a clean macOS build, runs on this Mac before each pull request.
+
+| Check | When | Where |
+|---|---|---|
+| `swiftlint lint` (sizes, complexity, nesting, names) | every edit, every commit, every PR touching Swift | Claude hook, `.githooks/pre-commit`, CI on Linux |
+| `swiftlint analyze` (unused code and imports) | before each PR touching Swift; weekly on `main` if Swift changed; on demand | `scripts/build.sh --analyze` here; CI on macOS |
+
+- **Before `gh pr create`**, on a branch that changes Swift code: run `scripts/build.sh --analyze` in the background (a
+  clean build, a few minutes). Delete what it reports as unused. For a false positive (code reached only at runtime),
+  add `// swiftlint:disable:next <rule>` with a one-line reason on the line above, never a folder exclusion. Say in
+  the PR description that the analyzer passed. A hook blocks `gh pr create` until it has passed on the current code.
+- **When the user commits, pushes or opens the pull request themselves**, or asks you to commit without one, run
+  `scripts/analyzed.sh` (instant: was the analyzer run on the code as it is now?). If it fails and Swift changed,
+  remind them in your reply: run `scripts/build.sh --analyze` before the pull request, since CI only runs it weekly.
+- **If the weekly "SwiftLint analyzer" run fails** on `main`, fix it on its own branch and pull request.
+- **Keep CI cheap:** no macOS job on every pull request, no runs on push to `main`, no new workflows without asking.
 - Write unit tests for pure logic. UI behavior can be tested inside the app with real windows and `NSApp.postEvent` key events (synthetic mouse clicks don't hit-test reliably).
 - **Development never disturbs the user's desktop.** Tests run inside Pausa, which the test host can't activate (`AppEnvironment.quietTestHost`); windows the code shows go through `Foreground`, which in tests orders them in fully transparent and click-through. Test-made windows and alerts use `TestWindows` (never `makeKeyAndOrderFront`), and anything audible or spoken (beeps, VoiceOver announcements) is injectable and turned off in tests. To look at a layout, render it to a PNG (`SettingsWindowTests.snapshot`) instead of showing it. Never launch Pausa yourself: the user does, when they want to try a build.
 

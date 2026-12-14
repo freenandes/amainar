@@ -43,17 +43,38 @@ final class WindowCatalog {
     /// Apps left alone entirely (exclusions).
     var shouldIgnore: (_ bundleID: String?) -> Bool = { _ in false }
 
-    private let registry: WindowRegistry
+    let registry: WindowRegistry
     private static let minimumSize = CGSize(width: 80, height: 60)
     private let ownPID = ProcessInfo.processInfo.processIdentifier
+    private var workspaceTokens: [NSObjectProtocol] = []
 
     init(registry: WindowRegistry) {
         self.registry = registry
     }
 
+    /// AX only sees the current desktop, so Pausa remembers windows as you move between desktops
+    /// and apps; they keep showing (and stay clickable) from anywhere.
+    func startLearningWindows() {
+        let center = NSWorkspace.shared.notificationCenter
+        workspaceTokens.append(center.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.learnVisibleWindows() }
+        })
+        workspaceTokens.append(center.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            let pid = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
+            MainActor.assumeIsolated {
+                if let pid { self?.learnVisibleWindows(pid: pid) }
+            }
+        })
+        learnVisibleWindows()
+    }
+
     /// Remembers the windows visible right now, so they can be listed from other desktops later.
     /// - Parameter pid: only this app's windows; nil for every app.
-    func learnVisibleWindows(pid: pid_t? = nil) {
+    private func learnVisibleWindows(pid: pid_t? = nil) {
         guard AXIsProcessTrusted() else { return }
         for app in regularApps() where (pid == nil || app.processIdentifier == pid) && !shouldIgnore(app.bundleIdentifier) {
             for window in AX.standardWindows(ofAppWithPID: app.processIdentifier) {
@@ -63,16 +84,16 @@ final class WindowCatalog {
     }
 
     func snapshot() -> CatalogSnapshot {
-        var result = CatalogSnapshot()
-        guard AXIsProcessTrusted() else { return result }
+        guard AXIsProcessTrusted() else { return CatalogSnapshot() }
         registry.pruneDeadWindows()
 
+        var windows: [CatalogWindow] = []
         var seen = Set<UUID>()
         for app in regularApps() where !shouldIgnore(app.bundleIdentifier) {
-            for window in AX.standardWindows(ofAppWithPID: app.processIdentifier) {
-                let id = registry.id(for: window, pid: app.processIdentifier)
+            for element in AX.standardWindows(ofAppWithPID: app.processIdentifier) {
+                let id = registry.id(for: element, pid: app.processIdentifier)
                 seen.insert(id)
-                add(window, id: id, app: app, onOtherDesktop: false, to: &result)
+                if let window = catalogWindow(element, id: id, app: app, onOtherDesktop: false) { windows.append(window) }
             }
         }
 
@@ -82,9 +103,12 @@ final class WindowCatalog {
                   !shouldIgnore(app.bundleIdentifier),
                   AX.isStandardWindow(entry.element)
             else { continue }
-            add(entry.element, id: entry.id, app: app, onOtherDesktop: true, to: &result)
+            if let window = catalogWindow(entry.element, id: entry.id, app: app, onOtherDesktop: true) { windows.append(window) }
         }
-        return result
+        return CatalogSnapshot(
+            windows: windows.filter { !registry.isHidden($0.id) },
+            hidden: windows.filter { registry.isHidden($0.id) }
+        )
     }
 
     /// Windows on desktops not visited since Pausa started: only ScreenCaptureKit lists them.
@@ -136,14 +160,14 @@ final class WindowCatalog {
         }
     }
 
-    private func add(_ element: AXUIElement, id: UUID, app: NSRunningApplication, onOtherDesktop: Bool, to result: inout CatalogSnapshot) {
+    private func catalogWindow(_ element: AXUIElement, id: UUID, app: NSRunningApplication, onOtherDesktop: Bool) -> CatalogWindow? {
         guard let frame = AX.frame(element),
               frame.width >= Self.minimumSize.width, frame.height >= Self.minimumSize.height
-        else { return }
+        else { return nil }
 
         let title = AX.string(element, kAXTitleAttribute) ?? ""
         let isMinimized = AX.bool(element, kAXMinimizedAttribute) ?? false
-        let window = CatalogWindow(
+        return CatalogWindow(
             id: id,
             element: element,
             pid: app.processIdentifier,
@@ -157,10 +181,5 @@ final class WindowCatalog {
             isAppHidden: app.isHidden,
             isOnOtherDesktop: onOtherDesktop && !isMinimized
         )
-        if registry.isHidden(id) {
-            result.hidden.append(window)
-        } else {
-            result.windows.append(window)
-        }
     }
 }
