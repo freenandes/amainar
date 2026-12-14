@@ -61,6 +61,17 @@ actor FocusLogStore {
         try removeEntries { $0.windowID == windowID }
     }
 
+    /// Rewrites the log without the entries that ended before `date` (the history retention period).
+    func removeEntries(endedBefore date: Date) throws {
+        try removeEntries { $0.end < date }
+    }
+
+    /// Whether the log has at least one entry.
+    func hasEntries() throws -> Bool {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return false }
+        return try !readAll().isEmpty
+    }
+
     private func removeEntries(where shouldRemove: (FocusInterval) -> Bool) throws {
         let all = try readAll()
         let kept = all.filter { !shouldRemove($0) }

@@ -161,7 +161,6 @@ struct OverlayView: View {
     }
 
     private var emptyMessage: String {
-        if model.notice == .needsAccessibility { return "" }
         if model.hiddenCards.isEmpty { return "Nothing to show. Open some windows and come back." }
         return "Every open window is hidden. Choose one from “\(model.hiddenCards.count) hidden” above to show it again."
     }
@@ -180,7 +179,7 @@ private struct NoticeView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: notice == .needsAccessibility ? "lock" : "photo")
+            Image(systemName: "photo")
                 .font(.title3)
             Text(message)
             Spacer()
@@ -192,8 +191,6 @@ private struct NoticeView: View {
 
     private var message: String {
         switch notice {
-        case .needsAccessibility:
-            "Pausa needs Accessibility access to see your windows."
         case .thumbnailsOff:
             "Thumbnails are off. Allow Screen Recording to see a preview of each window."
         }

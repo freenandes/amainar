@@ -3,7 +3,12 @@ import KeyboardShortcuts
 
 extension KeyboardShortcuts.Name {
     /// Opens or closes the bird's-eye view. Default: ⌃⌥⌘P (three modifiers, so apps rarely use it).
-    static let togglePause = Self("togglePause", default: .init(.p, modifiers: [.control, .option, .command]))
+    static let togglePause = Self("togglePause", default: .pausaDefault)
+}
+
+extension KeyboardShortcuts.Shortcut {
+    /// ⌃⌥⌘P: three modifiers, so apps rarely use it.
+    static let pausaDefault = Self(.p, modifiers: [.control, .option, .command])
 }
 
 enum ShortcutMigration {
@@ -16,7 +21,7 @@ enum ShortcutMigration {
         guard !defaults.bool(forKey: key) else { return }
         defaults.set(true, forKey: key)
         if KeyboardShortcuts.getShortcut(for: .togglePause) == oldDefault {
-            KeyboardShortcuts.setShortcut(.init(.p, modifiers: [.control, .option, .command]), for: .togglePause)
+            KeyboardShortcuts.setShortcut(.pausaDefault, for: .togglePause)
         }
     }
 }

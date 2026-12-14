@@ -1,20 +1,22 @@
 import AppKit
 
 /// Confirmations for actions that can't be undone, shown as a sheet on the window they came from.
-/// Cancel is the default (Return and Esc both cancel) and the destructive button is red,
-/// so a stray Return never deletes anything.
+/// Cancel is the prominent default (accent color; Return and Esc both cancel) and the action is a plain secondary
+/// button, so a stray Return never deletes anything. A deliberate departure from macOS, which would make the
+/// action red and the more prominent of the two.
 @MainActor
 enum Confirmation {
-    static func destructiveAlert(message: String, informative: String, action: String) -> NSAlert {
+    static func destructiveAlert(message: String, informative: String, action: String, cancelTitle: String = Copy.History.alertCancel) -> NSAlert {
         let alert = NSAlert()
         alert.messageText = message
         alert.informativeText = informative
         alert.alertStyle = .warning
-        let cancel = alert.addButton(withTitle: "Cancel")   // first button: the default, answers Return
+        let cancel = alert.addButton(withTitle: cancelTitle)   // first button: the default, answers Return
         cancel.keyEquivalent = "\r"
         let destructive = alert.addButton(withTitle: action)
         destructive.keyEquivalent = ""
-        destructive.hasDestructiveAction = true
+        // Laid out now, so the sheet's first frame already shows both buttons.
+        alert.layout()
         return alert
     }
 

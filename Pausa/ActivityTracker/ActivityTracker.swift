@@ -113,6 +113,22 @@ final class ActivityTracker {
         }
     }
 
+    /// Drops the history that ended before `date`, from memory and from the log (the retention period).
+    func forgetHistory(endedBefore date: Date) async {
+        intervals.removeAll { $0.end < date }
+        do {
+            try await store.removeEntries(endedBefore: date)
+        } catch {
+            Log.tracker.error("could not remove old history: \(error.localizedDescription, privacy: .private)")
+        }
+    }
+
+    /// Whether any focus period has been recorded (and kept).
+    func hasHistory() async -> Bool {
+        if !intervals.isEmpty { return true }
+        return (try? await store.hasEntries()) ?? false
+    }
+
     func deleteAllHistory() async {
         intervals.removeAll()
         windowsInFocus = open.map { [$0.target.windowID] } ?? []

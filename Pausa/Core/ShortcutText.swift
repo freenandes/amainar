@@ -28,7 +28,18 @@ enum ShortcutText {
         KeyboardShortcuts.getShortcut(for: .togglePause)
     }
 
-    private static func keyName(_ shortcut: KeyboardShortcuts.Shortcut) -> String {
+    /// The key without its modifiers, e.g. "P".
+    static func keyName(_ shortcut: KeyboardShortcuts.Shortcut) -> String {
         shortcut.description.filter { !"⌃⌥⇧⌘".contains($0) }
+    }
+
+    /// Held modifiers in Apple's order, e.g. "⌃⌥⌘".
+    nonisolated static func symbols(_ modifiers: NSEvent.ModifierFlags) -> String {
+        var result = ""
+        if modifiers.contains(.control) { result += "⌃" }
+        if modifiers.contains(.option) { result += "⌥" }
+        if modifiers.contains(.shift) { result += "⇧" }
+        if modifiers.contains(.command) { result += "⌘" }
+        return result
     }
 }

@@ -16,16 +16,29 @@ struct SettingsStoreTests {
         withDefaults { defaults in
             let store = SettingsStore(defaults: defaults)
             store.exclude("com.example.bank")
-            store.include("com.bitwarden.desktop")
+            store.include("com.apple.Passwords")
             var purged: [String] = []
             store.onExcluded = { purged.append($0) }
 
             store.restoreDefaults()
 
             #expect(store.exclusions.isExcluded(bundleID: "com.example.bank"))
-            #expect(store.exclusions.isExcluded(bundleID: "com.bitwarden.desktop"))
-            #expect(purged == ["com.bitwarden.desktop"])
+            #expect(store.exclusions.isExcluded(bundleID: "com.apple.Passwords"))
+            #expect(purged == ["com.apple.Passwords"])
             #expect(SettingsStore(defaults: defaults).exclusions.isExcluded(bundleID: "com.example.bank"))
+        }
+    }
+
+    @Test func formerThirdPartyDefaultsAreRemovedOnce() {
+        withDefaults { defaults in
+            defaults.set(["com.apple.keychainaccess", "com.bitwarden.desktop", "org.torproject.torbrowser", "com.example.bank"],
+                         forKey: "excludedBundleIDs")
+            let store = SettingsStore(defaults: defaults)
+            #expect(store.exclusions.bundleIDs == ["com.apple.keychainaccess", "com.example.bank"])
+
+            // Added by hand afterwards: it stays.
+            store.exclude("com.bitwarden.desktop")
+            #expect(SettingsStore(defaults: defaults).exclusions.isExcluded(bundleID: "com.bitwarden.desktop"))
         }
     }
 
@@ -77,6 +90,24 @@ struct SettingsStoreTests {
         withDefaults { defaults in
             defaults.set("byColor", forKey: "windowOrder")
             #expect(SettingsStore(defaults: defaults).windowOrder == .default)
+        }
+    }
+
+    @Test func retentionAndPanePersistAndReportChanges() {
+        withDefaults { defaults in
+            let store = SettingsStore(defaults: defaults)
+            #expect(store.historyRetention == .oneWeek)
+            #expect(store.settingsPane == .general)
+            var applied: [HistoryRetention] = []
+            store.onHistoryRetentionChange = { applied.append($0) }
+
+            store.historyRetention = .oneDay
+            store.historyRetention = .oneDay
+            store.settingsPane = .privacy
+            #expect(applied == [.oneDay])
+            let reloaded = SettingsStore(defaults: defaults)
+            #expect(reloaded.historyRetention == .oneDay)
+            #expect(reloaded.settingsPane == .privacy)
         }
     }
 }

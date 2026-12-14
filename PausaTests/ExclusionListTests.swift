@@ -4,13 +4,13 @@ import Testing
 struct ExclusionListTests {
     let own = "dev.pausa.Pausa"
 
-    @Test func passwordManagersExcludedByDefault() {
+    /// Only apps that ship with macOS: third-party apps are the user's to add, never guessed.
+    @Test func onlyMacOSAppsExcludedByDefault() {
         let list = ExclusionList(ownBundleID: own)
-        for id in ["com.1password.1password", "com.agilebits.onepassword7", "com.bitwarden.desktop",
-                   "com.apple.keychainaccess", "com.apple.Passwords"] {
-            #expect(list.isExcluded(bundleID: id), "\(id) should be excluded")
+        #expect(list.bundleIDs == ["com.apple.keychainaccess", "com.apple.Passwords"])
+        for id in ["com.bitwarden.desktop", "com.1password.1password", "org.torproject.torbrowser", "com.apple.Safari"] {
+            #expect(!list.isExcluded(bundleID: id), "\(id) should be the user's choice")
         }
-        #expect(!list.isExcluded(bundleID: "com.apple.Safari"))
     }
 
     @Test func ownAppAlwaysExcludedEvenWithEmptyList() {
@@ -36,15 +36,5 @@ struct ExclusionListTests {
         #expect(list.bundleIDs == ["com.example.app"])
         list.remove("COM.EXAMPLE.APP")
         #expect(list.bundleIDs.isEmpty)
-    }
-
-    /// Every window of these is private, and their titles don't say so.
-    @Test func alwaysPrivateBrowsersExcludedByDefault() {
-        let list = ExclusionList(ownBundleID: own)
-        #expect(list.isExcluded(bundleID: "org.torproject.torbrowser"))
-        #expect(list.isExcluded(bundleID: "net.mullvad.mullvadbrowser"))
-        for id in ["com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox"] {
-            #expect(!list.isExcluded(bundleID: id), "\(id) should show its windows")
-        }
     }
 }

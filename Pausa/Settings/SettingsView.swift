@@ -1,146 +1,226 @@
 import AppKit
-import KeyboardShortcuts
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct SettingsView: View {
-    @Bindable var settings: SettingsStore
-    var onDeleteHistory: () -> Void
+/// The two Settings panes. Two on purpose: don't add a third.
+enum SettingsPane: String, CaseIterable {
+    case general
+    case privacy
 
-    @State private var shortcutWords: String?
-    @State private var openAtLogin = LoginItem.isEnabled
-    @State private var loginItemNeedsApproval = LoginItem.needsApproval
-    @State private var loginItemError: String?
+    var title: String {
+        switch self {
+        case .general: Copy.Settings.general
+        case .privacy: Copy.Settings.privacy
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .privacy: "hand.raised"
+        }
+    }
+}
+
+/// Whether there's any focus history, for the History section's empty state.
+@MainActor
+@Observable
+final class HistoryStatus {
+    private(set) var hasHistory = true
+    @ObservationIgnored private let check: () async -> Bool
+
+    init(check: @escaping () async -> Bool) {
+        self.check = check
+    }
+
+    func refresh() async {
+        let has = await check()
+        if has != hasHistory { hasHistory = has }
+    }
+}
+
+/// One pane at its full height. The window takes the shown pane's height, up to the screen's; past it, this scrolls.
+struct SettingsPaneView: View {
+    let pane: SettingsPane
+    @Bindable var settings: SettingsStore
+    let history: HistoryStatus
+    var onDeleteHistory: () -> Void
+    var onContentHeight: (CGFloat) -> Void
+
+    var body: some View {
+        ScrollView {
+            content
+                .scrollDisabled(true)
+                .fixedSize(horizontal: false, vertical: true)
+                .background(GeometryReader { proxy in
+                    Color.clear.preference(key: ContentHeightKey.self, value: proxy.size.height)
+                })
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .onPreferenceChange(ContentHeightKey.self, perform: onContentHeight)
+        .frame(width: SettingsWindowController.contentWidth)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch pane {
+        case .general: GeneralPane(settings: settings)
+        case .privacy: PrivacyPane(settings: settings, history: history, onDeleteHistory: onDeleteHistory)
+        }
+    }
+}
+
+private struct ContentHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+struct GeneralPane: View {
+    @Bindable var settings: SettingsStore
+    var permissions = PermissionStatus.shared
 
     var body: some View {
         Form {
-            Section("General") {
-                Toggle("Open at login", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin))
-                if loginItemNeedsApproval {
-                    HStack {
-                        Text("macOS needs you to allow Pausa in Login Items.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Open Login Items", action: LoginItem.openSystemSettings)
-                    }
-                }
-                if let loginItemError {
-                    Text(loginItemError)
-                        .font(.callout)
-                        .foregroundStyle(.red)
-                }
-            }
-
             Section {
-                LabeledContent("Open Pausa:") {
-                    ShortcutField(name: .togglePause) { shortcut in
-                        shortcutWords = shortcut.map { ShortcutText.spelledOut($0) }
-                    }
-                }
-                LabeledContent("Keys:", value: shortcutWords ?? "None — open Pausa from the menu bar icon")
-                    .foregroundStyle(.secondary)
-                if let holder = SecureInput.currentHolder() {
-                    Label(SecureInput.explanation(for: holder), systemImage: "exclamationmark.triangle")
-                        .font(.callout)
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            } header: {
-                Text("Shortcut")
-            } footer: {
-                Text("Click the shortcut, then press the new keys; there's no need to remove the old one first. It needs at least two of ⌘, ⌃ and ⌥; three rarely clash with other apps. ⌃ is Control, ⇧ is Shift.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                OpenAtLoginRow()
+                ToggleRow(
+                    title: Copy.General.showThumbnails,
+                    caption: canCapture ? Copy.General.thumbnailsCaption : Copy.General.thumbnailsNeedPermission,
+                    isOn: Binding(get: { settings.showThumbnails && canCapture }, set: { settings.showThumbnails = $0 })
+                )
+                .disabled(!canCapture)
             }
-
-            Section {
-                Toggle("Show window thumbnails", isOn: $settings.showThumbnails)
-            } header: {
-                Text("Thumbnails")
-            } footer: {
-                Text("Pausa captures thumbnails only when you open it, which makes macOS briefly show its screen-recording indicator. They stay in memory and are never saved. Turn this off to see app icons instead.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                AppRow(bundleID: Bundle.main.bundleIdentifier ?? "", fallbackName: "Pausa", locked: true)
-                ForEach(settings.exclusions.bundleIDs, id: \.self) { bundleID in
-                    AppRow(bundleID: bundleID, fallbackName: nil, locked: false) {
-                        settings.include(bundleID)
-                    }
-                }
-                HStack {
-                    addMenu
-                    Spacer()
-                    Button("Restore Defaults") { settings.restoreDefaults() }
-                        .help("Adds back the apps excluded by default. Apps you added stay excluded.")
-                }
-            } header: {
-                Text("Never recorded")
-            } footer: {
-                Text("Excluded apps are never logged, captured or shown, and excluding an app removes its existing history. Pausa doesn't recognize private browser windows yet: to keep one out, choose Hide This Window on its card, or exclude the browser.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                HStack {
-                    Text("Focus history stays on this Mac, in Application Support › Pausa. Thumbnails are never saved.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Delete All History…", role: .destructive, action: onDeleteHistory)
-                }
-            } header: {
-                Text("History")
+            Section(Copy.Shortcut.section) {
+                ShortcutRows()
             }
         }
-        // The grouped form scrolls when the window is shorter than its content.
         .formStyle(.grouped)
-        .frame(width: SettingsWindowController.contentWidth)
-        .frame(minHeight: SettingsWindowController.minimumContentHeight, maxHeight: .infinity)
-        .onAppear(perform: refreshLoginItem)
-        // Coming back from System Settings › Login Items.
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
-            refreshLoginItem()
+    }
+
+    private var canCapture: Bool { permissions.screenRecording == .allowed }
+}
+
+struct PrivacyPane: View {
+    @Bindable var settings: SettingsStore
+    let history: HistoryStatus
+    var onDeleteHistory: () -> Void
+
+    var body: some View {
+        Form {
+            Section(Copy.Permissions.section) {
+                PermissionRows()
+            }
+            Section {
+                NeverRecordedList(settings: settings)
+            } header: {
+                Text(Copy.NeverRecorded.section)
+            } footer: {
+                HStack(alignment: .top, spacing: 16) {
+                    Text(Copy.NeverRecorded.footer)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button(Copy.NeverRecorded.restoreDefaults) { settings.restoreDefaults() }
+                }
+            }
+            Section(Copy.History.section) {
+                HistoryRows(settings: settings, history: history, onDelete: onDeleteHistory)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// The apps Pausa never records, with + and − below, like Login Items in System Settings.
+/// Only apps installed on this Mac are listed; Pausa itself is always excluded and isn't.
+struct NeverRecordedList: View {
+    @Bindable var settings: SettingsStore
+    @State private var selection: String?
+
+    init(settings: SettingsStore, selection: String? = nil) {
+        self.settings = settings
+        _selection = State(initialValue: selection)
+    }
+
+    /// Every row is this tall, so the list can be exactly as tall as its rows (it doesn't scroll).
+    static let rowHeight: CGFloat = 32
+
+    var body: some View {
+        let apps = listedApps
+        List(selection: $selection) {
+            ForEach(apps) { app in
+                Label {
+                    Text(app.name)
+                } icon: {
+                    Image(nsImage: app.icon).resizable().frame(width: 20, height: 20)
+                }
+                .tag(app.bundleID)
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .scrollDisabled(true)
+        .environment(\.defaultMinListRowHeight, Self.rowHeight)
+        .frame(height: CGFloat(max(apps.count, 1)) * Self.rowHeight)
+        .onDeleteCommand(perform: removeSelected)
+        .accessibilityLabel(Copy.NeverRecorded.section)
+
+        HStack(spacing: 4) {
+            addMenu
+            Divider().frame(height: 14)
+            Button(action: removeSelected) {
+                Image(systemName: "minus").frame(width: 16, height: 16)
+            }
+            .buttonStyle(.borderless)
+            .disabled(selection == nil)
+            .help(Copy.NeverRecorded.remove)
+            .accessibilityLabel(Copy.NeverRecorded.remove)
+            Spacer()
         }
     }
 
-    private func setOpenAtLogin(_ enabled: Bool) {
-        do {
-            try LoginItem.setEnabled(enabled)
-            loginItemError = nil
-        } catch {
-            loginItemError = "Couldn't change this: \(error.localizedDescription)"
-        }
-        refreshLoginItem()
+    private func removeSelected() {
+        guard let selection else { return }
+        settings.include(selection)
+        self.selection = nil
     }
 
-    private func refreshLoginItem() {
-        shortcutWords = ShortcutText.current.map { ShortcutText.spelledOut($0) }
-        openAtLogin = LoginItem.isEnabled
-        loginItemNeedsApproval = LoginItem.needsApproval
+    private var listedApps: [InstalledApp] {
+        let own = Bundle.main.bundleIdentifier?.lowercased()
+        return settings.exclusions.bundleIDs
+            .filter { $0.lowercased() != own }
+            .compactMap(InstalledApp.init(bundleID:))
     }
 
     private var addMenu: some View {
-        Menu("Add App") {
+        Menu {
             ForEach(runningCandidates, id: \.bundleID) { app in
-                Button(app.name) { settings.exclude(app.bundleID) }
+                Button {
+                    settings.exclude(app.bundleID)
+                } label: {
+                    Label { Text(app.name) } icon: { Image(nsImage: app.menuIcon) }
+                }
             }
             if !runningCandidates.isEmpty { Divider() }
-            Button("Choose from Applications…", action: chooseApp)
+            Button(Copy.NeverRecorded.chooseOther, action: chooseApp)
+        } label: {
+            Image(systemName: "plus").frame(width: 16, height: 16)
         }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
         .fixedSize()
+        .help(Copy.NeverRecorded.add)
+        .accessibilityLabel(Copy.NeverRecorded.add)
     }
 
-    private var runningCandidates: [(bundleID: String, name: String)] {
+    /// Apps running now that aren't in the list yet.
+    private var runningCandidates: [InstalledApp] {
         NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular }
-            .compactMap { app in
-                guard let id = app.bundleIdentifier, !settings.exclusions.isExcluded(bundleID: id) else { return nil }
-                return (id, app.localizedName ?? id)
+            .compactMap { running -> InstalledApp? in
+                guard let id = running.bundleIdentifier, !settings.exclusions.isExcluded(bundleID: id) else { return nil }
+                return InstalledApp(running: running, bundleID: id)
             }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -150,7 +230,7 @@ struct SettingsView: View {
         panel.allowedContentTypes = [.applicationBundle]
         panel.directoryURL = URL(filePath: "/Applications")
         panel.allowsMultipleSelection = true
-        panel.prompt = "Exclude"
+        panel.prompt = Copy.NeverRecorded.choosePrompt
         guard panel.runModal() == .OK else { return }
         for url in panel.urls {
             if let id = Bundle(url: url)?.bundleIdentifier { settings.exclude(id) }
@@ -158,46 +238,67 @@ struct SettingsView: View {
     }
 }
 
-private struct AppRow: View {
+/// An app's display name and icon.
+struct InstalledApp: Identifiable {
     let bundleID: String
-    let fallbackName: String?
-    let locked: Bool
-    var onRemove: (() -> Void)?
+    let name: String
+    let icon: NSImage
+    var id: String { bundleID }
 
-    var body: some View {
-        let app = InstalledApp(bundleID: bundleID)
-        HStack(spacing: 10) {
-            Image(nsImage: app.icon)
-                .resizable()
-                .frame(width: 20, height: 20)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(app.name ?? fallbackName ?? bundleID)
-                Text(locked ? "Always excluded" : bundleID)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if locked {
-                Image(systemName: "lock.fill").foregroundStyle(.secondary)
-            } else if let onRemove {
-                Button("Remove", action: onRemove)
-                    .buttonStyle(.borderless)
-            }
-        }
+    /// Nil when the app isn't installed on this Mac.
+    init?(bundleID: String) {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
+        self.bundleID = bundleID
+        name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+        icon = NSWorkspace.shared.icon(forFile: url.path)
+    }
+
+    init(running: NSRunningApplication, bundleID: String) {
+        self.bundleID = bundleID
+        name = running.localizedName ?? bundleID
+        icon = running.icon ?? NSWorkspace.shared.icon(for: .applicationBundle)
+    }
+
+    /// The icon at menu size.
+    var menuIcon: NSImage {
+        let small = (icon.copy() as? NSImage) ?? icon
+        small.size = NSSize(width: 16, height: 16)
+        return small
     }
 }
 
-private struct InstalledApp {
-    let name: String?
-    let icon: NSImage
+struct HistoryRows: View {
+    @Bindable var settings: SettingsStore
+    let history: HistoryStatus
+    var onDelete: () -> Void
+    var live = LiveRefresh.shared
 
-    init(bundleID: String) {
-        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
-            name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
-            icon = NSWorkspace.shared.icon(forFile: url.path)
-        } else {
-            name = nil
-            icon = NSWorkspace.shared.icon(for: .applicationBundle)
+    var body: some View {
+        LabeledContent {
+            Button(Copy.History.delete, action: onDelete)
+                .disabled(!history.hasHistory)
+        } label: {
+            RowLabel(title: Copy.History.title, caption: history.hasHistory ? Copy.History.caption : Copy.History.empty)
+        }
+        .task { await history.refresh() }
+        .onChange(of: live.tick) { Task { await history.refresh() } }
+
+        Picker(Copy.History.keep, selection: $settings.historyRetention) {
+            ForEach(HistoryRetention.allCases, id: \.self) { retention in
+                Text(retention.title).tag(retention)
+            }
+        }
+        .pickerStyle(.menu)
+    }
+}
+
+extension HistoryRetention {
+    var title: String {
+        switch self {
+        case .oneDay: Copy.History.oneDay
+        case .oneWeek: Copy.History.oneWeek
+        case .oneMonth: Copy.History.oneMonth
+        case .forever: Copy.History.forever
         }
     }
 }

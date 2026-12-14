@@ -16,8 +16,14 @@ adhoc=(-derivedDataPath build/adhoc CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- 
 # as a debugger and act with those permissions.
 signed=(-derivedDataPath build -allowProvisioningUpdates CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO)
 
+# Xcode registers every app it builds with Launch Services, and macOS may then open an ad-hoc copy (no
+# permissions, old code) whenever it launches Pausa by bundle ID: Quit & Reopen, Spotlight, login items.
+# Only the signed app stays registered.
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+forget_adhoc() { "$lsregister" -u "$PWD/build/adhoc/Build/Products/Debug/Pausa.app" 2>/dev/null || true; }
+
 case "${1:-}" in
-  --adhoc) xcodebuild "${common[@]}" "${adhoc[@]}" build ;;
-  --test)  xcodebuild "${common[@]}" "${adhoc[@]}" test ;;
+  --adhoc) trap forget_adhoc EXIT; xcodebuild "${common[@]}" "${adhoc[@]}" build ;;
+  --test)  trap forget_adhoc EXIT; xcodebuild "${common[@]}" "${adhoc[@]}" test ;;
   *)       xcodebuild "${common[@]}" "${signed[@]}" build ;;
 esac
