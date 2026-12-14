@@ -93,6 +93,7 @@ struct GeneralPane: View {
             }
         }
         .formStyle(.grouped)
+        .labeledContentStyle(.centeredRow)
     }
 
     private var canCapture: Bool { permissions.screenRecording == .allowed }
@@ -127,6 +128,7 @@ struct PrivacyPane: View {
             }
         }
         .formStyle(.grouped)
+        .labeledContentStyle(.centeredRow)
     }
 }
 
