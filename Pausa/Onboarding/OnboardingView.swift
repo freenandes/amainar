@@ -22,6 +22,7 @@ struct OnboardingView: View {
                 }
             }
             .formStyle(.grouped)
+            .labeledContentStyle(.centeredRow)
             .scrollDisabled(true)
             .fixedSize(horizontal: false, vertical: true)
 

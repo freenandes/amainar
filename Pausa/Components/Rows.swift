@@ -28,6 +28,23 @@ struct RowLabel: View {
     }
 }
 
+/// A form row's control centered beside its title and caption, as in System Settings. The grouped
+/// form style puts it on the title's baseline instead, which crowds it against the row's top edge.
+struct CenteredRowStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 16) {
+            configuration.label
+            Spacer(minLength: 0)
+            configuration.content
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+extension LabeledContentStyle where Self == CenteredRowStyle {
+    static var centeredRow: Self { .init() }
+}
+
 /// A switch with a title and an optional caption.
 struct ToggleRow: View {
     let title: String
