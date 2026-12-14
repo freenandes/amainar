@@ -1,22 +1,28 @@
 name: SwiftLint
 
+# Every pull request that touches Swift code: `swiftlint lint --strict` on Linux, about a minute at Linux's
+# 1× rate. The analyzer needs a macOS build, whose minutes count 10× on a private repo, so it doesn't run
+# here: agents run `scripts/build.sh --analyze` before opening a PR (AGENTS.md), and
+# swiftlint-analyze.yml runs it weekly as a safety net.
 on:
   pull_request:
-  push:
-    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "**.swift"
+      - ".swiftlint.yml"
+      - ".github/workflows/swiftlint.yml"
+
+# A newer push to the same PR cancels the run it replaces.
+concurrency:
+  group: swiftlint-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  swiftlint:
-    runs-on: macos-26
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: 1
-      HOMEBREW_NO_INSTALL_CLEANUP: 1
+  lint:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    # Same SwiftLint version as `brew install swiftlint` gave locally; bump both together.
+    container: ghcr.io/realm/swiftlint:0.65.1
     steps:
       - uses: actions/checkout@v5
-      - name: Install SwiftLint and XcodeGen
-        run: brew install swiftlint xcodegen
-      - name: Lint
-        run: swiftlint lint --strict
-      # A clean ad-hoc build (tests included), then `swiftlint analyze --strict` on its compiler log.
-      - name: Build and analyze
-        run: scripts/build.sh --analyze
+      - run: swiftlint lint --strict

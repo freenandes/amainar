@@ -93,9 +93,30 @@ by reverting one merge. GitHub can't enforce this on a private repo on the free 
 
 1. Start from an up-to-date `main` on a new branch: `git switch main && git pull && git switch -c <type>/<short-name>`
    (types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`).
-2. Commit there, push the branch, and open a pull request with `gh pr create`: what changed, why, and how it was tested
-   (tests, signed build, what the user checked on screen).
-3. Don't merge it yourself. The user reviews and merges.
+2. If the branch changes Swift code, run `scripts/build.sh --analyze` and fix what it reports (see "SwiftLint and CI" below).
+3. Commit there, push the branch, and open a pull request with `gh pr create`: what changed, why, and how it was tested
+   (tests, signed build, analyzer, what the user checked on screen).
+4. Don't merge it yourself. The user reviews and merges.
+
+### SwiftLint and CI: the analyzer runs before each pull request, not in CI
+
+GitHub Actions minutes are limited on the free plan, and on a private repo a macOS minute counts as 10. So CI only
+runs what's cheap, and the analyzer, which needs a clean macOS build, runs on this Mac before each pull request.
+
+| Check | When | Where |
+|---|---|---|
+| `swiftlint lint` (sizes, complexity, nesting, names) | every edit, every commit, every PR touching Swift | Claude hook, `.githooks/pre-commit`, CI on Linux |
+| `swiftlint analyze` (unused code and imports) | before each PR touching Swift; weekly on `main` if Swift changed; on demand | `scripts/build.sh --analyze` here; CI on macOS |
+
+- **Before `gh pr create`**, on a branch that changes Swift code: run `scripts/build.sh --analyze` in the background (a
+  clean build, a few minutes). Delete what it reports as unused. For a false positive (code reached only at runtime),
+  add `// swiftlint:disable:next <rule>` with a one-line reason on the line above, never a folder exclusion. Say in
+  the PR description that the analyzer passed. A hook blocks `gh pr create` until it has passed on the current code.
+- **When the user commits, pushes or opens the pull request themselves**, or asks you to commit without one, run
+  `scripts/analyzed.sh` (instant: was the analyzer run on the code as it is now?). If it fails and Swift changed,
+  remind them in your reply: run `scripts/build.sh --analyze` before the pull request, since CI only runs it weekly.
+- **If the weekly "SwiftLint analyzer" run fails** on `main`, fix it on its own branch and pull request.
+- **Keep CI cheap:** no macOS job on every pull request, no runs on push to `main`, no new workflows without asking.
 - Write unit tests for pure logic. UI behavior can be tested inside the app with real windows and `NSApp.postEvent` key events (synthetic mouse clicks don't hit-test reliably).
 - **Development never disturbs the user's desktop.** Tests run inside Pausa, which the test host can't activate (`AppEnvironment.quietTestHost`); windows the code shows go through `Foreground`, which in tests orders them in fully transparent and click-through. Test-made windows and alerts use `TestWindows` (never `makeKeyAndOrderFront`), and anything audible or spoken (beeps, VoiceOver announcements) is injectable and turned off in tests. To look at a layout, render it to a PNG (`SettingsWindowTests.snapshot`) instead of showing it. Never launch Pausa yourself: the user does, when they want to try a build.
 

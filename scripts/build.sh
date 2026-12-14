@@ -3,7 +3,8 @@
 # Usage: scripts/build.sh            -> signed with DEVELOPMENT_TEAM from project.yml
 #        scripts/build.sh --adhoc    -> ad-hoc signed (compile checks only; macOS will forget permissions)
 #        scripts/build.sh --test     -> run unit tests (ad-hoc)
-#        scripts/build.sh --analyze  -> clean ad-hoc build, then SwiftLint's analyzer rules on its compiler log (CI)
+#        scripts/build.sh --analyze  -> clean ad-hoc build, then SwiftLint's analyzer rules on its compiler log.
+#                                       Run before each pull request; scripts/analyzed.sh then says it passed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -31,6 +32,7 @@ case "${1:-}" in
     trap forget_adhoc EXIT
     mkdir -p build
     xcodebuild "${common[@]}" "${adhoc[@]}" clean build-for-testing | tee build/analyze.log
-    swiftlint analyze --strict --compiler-log-path build/analyze.log ;;
+    swiftlint analyze --strict --compiler-log-path build/analyze.log
+    scripts/analyzed.sh --record ;;
   *)       xcodebuild "${common[@]}" "${signed[@]}" build ;;
 esac

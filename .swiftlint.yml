@@ -14,7 +14,8 @@ only_rules:
   - function_parameter_count
   - custom_rules
 
-# Need a compiler log: `scripts/build.sh --analyze` (a clean build, then `swiftlint analyze`). CI runs it.
+# Need a compiler log: `scripts/build.sh --analyze` (a clean build, then `swiftlint analyze`), run before each
+# pull request; CI runs it weekly. See AGENTS.md, "SwiftLint and CI".
 analyzer_rules:
   - unused_declaration
   - unused_import
