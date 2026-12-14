@@ -1,0 +1,22 @@
+name: SwiftLint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  swiftlint:
+    runs-on: macos-26
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install SwiftLint and XcodeGen
+        run: brew install swiftlint xcodegen
+      - name: Lint
+        run: swiftlint lint --strict
+      # A clean ad-hoc build (tests included), then `swiftlint analyze --strict` on its compiler log.
+      - name: Build and analyze
+        run: scripts/build.sh --analyze

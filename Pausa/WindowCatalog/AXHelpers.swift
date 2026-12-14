@@ -55,6 +55,16 @@ enum AX {
         return CGRect(origin: position, size: size)
     }
 
+    /// The display a window is mostly on (its center), for Macs where each display has its own desktops.
+    static func display(of window: AXUIElement) -> CGDirectDisplayID? {
+        guard let frame = frame(window) else { return nil }
+        var display = CGDirectDisplayID()
+        var count: UInt32 = 0
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        guard CGGetDisplaysWithPoint(center, 1, &display, &count) == .success, count > 0 else { return nil }
+        return display
+    }
+
     static func isStandardWindow(_ element: AXUIElement) -> Bool {
         string(element, kAXRoleAttribute) == kAXWindowRole && string(element, kAXSubroleAttribute) == kAXStandardWindowSubrole
     }

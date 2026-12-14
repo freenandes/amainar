@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// A form row's title, with an optional caption under it.

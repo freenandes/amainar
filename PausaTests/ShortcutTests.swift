@@ -4,7 +4,7 @@ import Testing
 @testable import Pausa
 
 struct ShortcutRulesTests {
-    private let p = 35, k = 40, c = 8, j = 38, escape = 53, delete = 51, f5 = 96, space = 49
+    private let p = 35, k = 40, c = 8, escape = 53, delete = 51, f5 = 96, space = 49
 
     @Test func acceptsTwoOrMoreOfCommandControlOption() {
         #expect(ShortcutRules.evaluate(keyCode: p, modifiers: [.control, .option, .command]) == .accept(.pausaDefault))

@@ -60,21 +60,24 @@ enum MenuConflicts {
 
     /// Walks the app's menus (not the Apple menu, which every app shares) a few levels deep.
     private nonisolated static func menusContain(_ hotKey: HotKey, character: String, pid: pid_t) -> Bool {
-        let app = AXUIElementCreateApplication(pid)
-        guard let menuBar = element(app, kAXMenuBarAttribute) else { return false }
+        guard let menuBar = AX.element(AX.application(pid: pid), kAXMenuBarAttribute) else { return false }
         var budget = 4000
-        for item in children(menuBar).dropFirst() where search(item, hotKey, character, depth: 0, budget: &budget) {
+        for item in AX.elements(menuBar, kAXChildrenAttribute).dropFirst()
+        where search(item, depth: 0, budget: &budget, matching: { matches($0, hotKey, character) }) {
             return true
         }
         return false
     }
 
-    private nonisolated static func search(_ element: AXUIElement, _ hotKey: HotKey, _ character: String, depth: Int, budget: inout Int) -> Bool {
+    private nonisolated static func search(
+        _ element: AXUIElement, depth: Int, budget: inout Int, matching: (AXUIElement) -> Bool
+    ) -> Bool {
         budget -= 1
         guard budget > 0 else { return false }
-        if matches(element, hotKey, character) { return true }
+        if matching(element) { return true }
         guard depth < 4 else { return false }
-        for child in children(element) where search(child, hotKey, character, depth: depth + 1, budget: &budget) {
+        for child in AX.elements(element, kAXChildrenAttribute)
+        where search(child, depth: depth + 1, budget: &budget, matching: matching) {
             return true
         }
         return false
@@ -82,7 +85,7 @@ enum MenuConflicts {
 
     private nonisolated static func matches(_ item: AXUIElement, _ hotKey: HotKey, _ character: String) -> Bool {
         let virtualKey = number(item, kAXMenuItemCmdVirtualKeyAttribute)
-        let char = string(item, kAXMenuItemCmdCharAttribute)
+        let char = AX.string(item, kAXMenuItemCmdCharAttribute)
         guard virtualKey != nil || !(char ?? "").isEmpty else { return false }
         // kAXMenuItemCmdModifiers: 0 is ⌘ alone; bits add Shift (1), Option (2), Control (4) or remove ⌘ (8).
         let flags = number(item, kAXMenuItemCmdModifiersAttribute) ?? 0
@@ -96,28 +99,7 @@ enum MenuConflicts {
         return char?.uppercased() == character
     }
 
-    private nonisolated static func element(_ element: AXUIElement, _ attribute: String) -> AXUIElement? {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success,
-              let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        return (value as! AXUIElement)
-    }
-
-    private nonisolated static func children(_ element: AXUIElement) -> [AXUIElement] {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) == .success else { return [] }
-        return value as? [AXUIElement] ?? []
-    }
-
     private nonisolated static func number(_ element: AXUIElement, _ attribute: String) -> Int? {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
-        return (value as? NSNumber)?.intValue
-    }
-
-    private nonisolated static func string(_ element: AXUIElement, _ attribute: String) -> String? {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
-        return value as? String
+        (AX.rawValue(element, attribute) as? NSNumber)?.intValue
     }
 }

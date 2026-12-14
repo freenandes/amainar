@@ -72,8 +72,9 @@ enum ShortcutRules {
 /// Apple's standard shortcuts, in apps and in macOS: never accepted as Pausa's, whatever this Mac reports.
 /// The one list of them; its words are what the blocked caption says ("⌘P is Print in most apps").
 enum ReservedShortcuts {
+    enum Scope: Sendable { case apps, macOS }
+
     struct Entry: Equatable, Sendable {
-        enum Scope: Sendable { case apps, macOS }
         let hotKey: HotKey
         let meaning: String
         let scope: Scope

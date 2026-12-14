@@ -24,10 +24,6 @@ enum ShortcutText {
         "\(shortcut.description) (\(spelledOut(shortcut)))"
     }
 
-    static var current: KeyboardShortcuts.Shortcut? {
-        KeyboardShortcuts.getShortcut(for: .togglePause)
-    }
-
     /// The key without its modifiers, e.g. "P".
     static func keyName(_ shortcut: KeyboardShortcuts.Shortcut) -> String {
         shortcut.description.filter { !"⌃⌥⇧⌘".contains($0) }

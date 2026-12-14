@@ -11,18 +11,18 @@ struct ThumbnailBlankTests {
     }
 
     @Test func transparentImageIsBlank() {
-        #expect(ThumbnailService.looksBlank(image { _ in }))
+        #expect(Thumbnails.looksBlank(image { _ in }))
     }
 
     @Test func flatColorIsBlank() {
-        #expect(ThumbnailService.looksBlank(image { ctx in
+        #expect(Thumbnails.looksBlank(image { ctx in
             ctx.setFillColor(gray: 0.2, alpha: 1)
             ctx.fill(CGRect(x: 0, y: 0, width: 64, height: 40))
         }))
     }
 
     @Test func imageWithContentIsNotBlank() {
-        #expect(!ThumbnailService.looksBlank(image { ctx in
+        #expect(!Thumbnails.looksBlank(image { ctx in
             ctx.setFillColor(gray: 1, alpha: 1)
             ctx.fill(CGRect(x: 0, y: 0, width: 64, height: 40))
             ctx.setFillColor(gray: 0, alpha: 1)

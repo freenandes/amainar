@@ -10,22 +10,7 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 20) {
-                Image(nsImage: NSApp.applicationIconImage)
-                    .resizable()
-                    .frame(width: 64, height: 64)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Copy.Onboarding.title)
-                        .font(.largeTitle.bold())
-                        .accessibilityAddTraits(.isHeader)
-                    Text(intro)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 30)
-            .padding(.top, 20)
+            header
 
             Form {
                 Section(Copy.Permissions.section) {
@@ -54,6 +39,25 @@ struct OnboardingView: View {
         .onReceive(NotificationCenter.default.publisher(for: ShortcutModel.shortcutDidChange)) { _ in
             shortcut = KeyboardShortcuts.getShortcut(for: .togglePause)
         }
+    }
+
+    private var header: some View {
+        HStack(spacing: 20) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 64, height: 64)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Copy.Onboarding.title)
+                    .font(.largeTitle.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Text(intro)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 30)
+        .padding(.top, 20)
     }
 
     /// Names the real shortcut, live; without one, the menu bar icon.
