@@ -67,11 +67,12 @@ scripts/build.sh --test    # run the unit tests (ad-hoc signed, separate build f
 scripts/build.sh --adhoc   # compile check only
 scripts/build.sh --analyze # clean build, then SwiftLint's analyzer (unused code): before each pull request
 scripts/analyzed.sh        # did the analyzer pass on the code as it is now?
+scripts/check.sh           # budgets and SwiftLint in a few seconds: before saying something is done
 ```
 
-SwiftLint ([`.swiftlint.yml`](.swiftlint.yml)) keeps files, types and functions small: `brew install swiftlint`, then `git config core.hooksPath .githooks` once per clone to lint before every commit.
+[`scripts/check.sh`](scripts/check.sh) keeps Pausa small: budgets for lines of Swift, packages, docs and `swiftlint:disable` comments (they only go down), then SwiftLint ([`.swiftlint.yml`](.swiftlint.yml)) on files, types and functions. `brew install swiftlint`, then `git config core.hooksPath .githooks` once per clone to run it before every commit.
 
-CI stays cheap on GitHub's free plan, where a macOS minute counts as 10 on a private repo. Every pull request that touches Swift gets `swiftlint lint` on Linux. The analyzer needs a macOS build, so it runs on your Mac before each pull request (`scripts/build.sh --analyze`; Claude Code runs it, or reminds you), and in CI only weekly on `main` when Swift changed, or on demand from the Actions tab. The details are in [AGENTS.md](AGENTS.md#swiftlint-and-ci-the-analyzer-runs-before-each-pull-request-not-in-ci).
+CI stays cheap on GitHub's free plan, where a macOS minute counts as 10 on a private repo. Every pull request that touches code or docs gets `scripts/check.sh` on Linux. The analyzer needs a macOS build, so it runs on your Mac before each pull request (`scripts/build.sh --analyze`; Claude Code runs it, or reminds you), and in CI only weekly on `main` when Swift changed, or on demand from the Actions tab. The details are in [AGENTS.md](AGENTS.md#swiftlint-and-ci-the-analyzer-runs-before-each-pull-request-not-in-ci).
 
 The Xcode project is generated from `project.yml` on every build and isn't in git: change `project.yml`, never `Pausa.xcodeproj`. To work in Xcode, run `xcodegen generate` and open `Pausa.xcodeproj`.
 
@@ -90,8 +91,8 @@ Pausa/
   Core/              pure logic (formatting, focus stats, shortcut rules, history retention, window fitting)
   Resources/         Info.plist, entitlements
 PausaTests/          unit tests (Swift Testing), run inside the app
-scripts/build.sh     build and test entry point
-.swiftlint.yml       size, complexity and naming limits; .githooks/ and .github/ run them
+scripts/            build.sh (build and test), check.sh (budgets and SwiftLint)
+.swiftlint.yml       size, complexity and naming limits; scripts/check.sh runs them
 project.yml          XcodeGen project definition
 AGENTS.md            instructions for coding agents
 ```
@@ -120,7 +121,7 @@ Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptur
 1. Read [AGENTS.md](AGENTS.md) for the conventions: it's written for coding agents but applies to people too.
 2. Work on one version at a time (see the roadmap); don't add code for later versions ahead of time.
 3. Never commit to `main`: work on a branch and open a pull request, so `main` always works and any change can be undone by reverting its merge. (GitHub only enforces branch protection on private repos on paid plans, so this is a convention.)
-4. Before you open the pull request: `swiftlint lint --strict`, `scripts/build.sh --test` and `scripts/build.sh --analyze` pass, `scripts/build.sh` builds cleanly, and you've tried the change in the running app.
+4. Before you open the pull request: `scripts/check.sh`, `scripts/build.sh --test` and `scripts/build.sh --analyze` pass, `scripts/build.sh` builds cleanly, and you've tried the change in the running app.
 5. Add unit tests for pure logic (sorting, focus time, exclusions, parsing). Put that logic in `Core/` or keep it free of UI so it's testable.
 6. Keep the privacy rules: nothing leaves the Mac, no new network access without an explicit decision, no persisted screen text.
 7. Code, identifiers and commit messages in English. Commit messages: a short imperative subject, then why.
