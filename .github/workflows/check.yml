@@ -1,0 +1,33 @@
+name: Check
+
+# Every pull request that touches what scripts/check.sh covers: its budgets, then `swiftlint lint --strict`,
+# on Linux, under a minute at Linux's 1× rate. The analyzer needs a macOS build, whose minutes count 10× on
+# a private repo, so it doesn't run here: agents run `scripts/build.sh --analyze` before opening a PR
+# (AGENTS.md), and swiftlint-analyze.yml runs it weekly as a safety net.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "**.swift"
+      - ".swiftlint.yml"
+      - "project.yml"
+      - "CLAUDE.md"
+      - "AGENTS.md"
+      - "README.md"
+      - "scripts/check.sh"
+      - ".github/workflows/check.yml"
+
+# A newer push to the same PR cancels the run it replaces.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    # Same SwiftLint version as `brew install swiftlint` gave locally; bump both together.
+    container: ghcr.io/realm/swiftlint:0.65.1
+    steps:
+      - uses: actions/checkout@v5
+      - run: sh scripts/check.sh

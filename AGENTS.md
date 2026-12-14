@@ -80,8 +80,8 @@ KeyboardShortcuts, pinned to 2.4.0; keep it unless the user decides otherwise.
 ## Workflow
 
 - After every change: `scripts/build.sh --test` (all tests pass), then `scripts/build.sh` (signed build). Fix errors before reporting done.
-- Run swiftlint before saying you're done. Fix the code, not the limits.
-- Never edit .swiftlint.yml, hooks or CI limits unless I ask.
+- Run scripts/check.sh before saying you're done. Fix the code, not the budgets.
+- Never edit scripts/check.sh, .swiftlint.yml, hooks or CI limits unless I ask, and never through the shell.
 - To try a build: quit only the running Pausa (find its pid with `pgrep -f 'build/Build/Products/Debug/Pausa.app'`), then `open build/Build/Products/Debug/Pausa.app`. Never kill other processes.
 - When a step needs the user (granting permissions, pressing the shortcut, checking something on screen), stop and say exactly what to do.
 - Commit or push only when the user asks.
@@ -105,7 +105,7 @@ runs what's cheap, and the analyzer, which needs a clean macOS build, runs on th
 
 | Check | When | Where |
 |---|---|---|
-| `swiftlint lint` (sizes, complexity, nesting, names) | every edit, every commit, every PR touching Swift | Claude hook, `.githooks/pre-commit`, CI on Linux |
+| `scripts/check.sh`: budgets (Swift lines, packages, docs, disables), then `swiftlint lint` | each Swift edit (lint only), the end of each turn that changed what it covers, every commit, every PR | Claude hooks, `.githooks/pre-commit`, CI on Linux |
 | `swiftlint analyze` (unused code and imports) | before each PR touching Swift; weekly on `main` if Swift changed; on demand | `scripts/build.sh --analyze` here; CI on macOS |
 
 - **Before `gh pr create`**, on a branch that changes Swift code: run `scripts/build.sh --analyze` in the background (a
