@@ -17,7 +17,7 @@ Everything stays on your Mac. Pausa makes no network connections.
 - **Keep a window out.** Each card has a menu (the **…** button on hover, or right-click): **Hide This Window** takes it out of the view until it closes, stops recording it and forgets its focus time; **Always Exclude** *app* adds the app to the "Never recorded" list. While windows are hidden, the view's header says how many (**2 hidden**): click it and choose one to show it again.
 - **Every desktop.** Windows on other desktops (Spaces) appear too. The cards of windows on the desktop you're on say **On this desktop**; macOS doesn't let apps name the others.
 - **Focus history** is recorded in the background from launch. It pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
-- **Privacy by default.** Never recorded or shown: password managers (1Password, Bitwarden, Keychain Access, Passwords), Tor Browser and Mullvad Browser, and Pausa itself. You can add any app to that list, in Settings or from its card.
+- **Privacy by default.** Never recorded or shown: Keychain Access, Passwords and Pausa itself. Add your password manager, private browsers like Tor Browser and any other app to that list, in Settings or from its card: Pausa doesn't guess which apps you use.
 - **Private browser windows aren't recognized yet.** They show up and are recorded like any other window. Hide one from its card, or exclude the browser. (Telling them apart by title proved too fragile: every browser words it differently, in every language. Chromium browsers can say which windows are incognito, which Pausa will ask before v1; a browser extension will cover browsers fully in v2.)
 
 ## Using it
@@ -32,15 +32,17 @@ On first launch, Pausa asks for two permissions and explains why:
 Screen Recording takes effect after Pausa restarts; the setup window has a **Reopen Pausa** button.
 
 - **Left-click** the menu bar icon to open the view. **Right-click** (or Control-click) it for the menu: Pause, Settings…, Permissions…, Quit.
-- **Settings** opens from that menu or from the **Settings** button in the view (⌘, while the view is open). It holds: open at login, the shortcut, thumbnails on or off, the "Never recorded" list, and **Delete All History…**.
+- **Without Accessibility**, the shortcut, the menu bar icon and opening Pausa again (from Finder or Spotlight) show where to turn it on: the setup window until you've finished setup, **Settings › Privacy** after. With Accessibility on, opening Pausa again shows nothing; use the menu bar icon.
+- **Settings** opens from that menu or from the **Settings** button in the view (⌘, while the view is open). **General**: open at login, thumbnails on or off, the shortcut. **Privacy**: permissions, the "Never recorded" list, **Delete History…** and how long history is kept (1 day, 1 week by default, 1 month or forever).
+- **Changing the shortcut:** click it and press the new keys; Esc keeps the old one. Apple's standard shortcuts (⌘P, ⌘C, ⌘Space…) and the ones macOS reports as its own are refused. A shortcut that a running app shows in its menus is saved with a warning naming the app, since Pausa's global shortcut wins over it. Apps that aren't running and other utilities' global shortcuts can't be detected.
 - macOS shows its screen-recording indicator briefly whenever Pausa captures thumbnails. That happens only when you open the view, never in the background. Turn thumbnails off in Settings to avoid it entirely.
 
 ## What's stored, and where
 
 | What | Where | Notes |
 |---|---|---|
-| Focus history | `~/Library/Application Support/Pausa/focus-log.jsonl` | One line per focus period: app, window title, document, start and end. Delete it from Settings. |
-| Settings | `defaults read dev.pausa.Pausa` | Shortcut, exclusions, thumbnails on/off. |
+| Focus history | `~/Library/Application Support/Pausa/focus-log.jsonl` | One line per focus period: app, window title, document, start and end. Kept for a week by default; delete it from Settings › Privacy. |
+| Settings | `defaults read dev.pausa.Pausa` | Shortcut, exclusions, thumbnails on/off, history retention, last Settings pane. |
 | Thumbnails | Memory only | Gone when Pausa quits. |
 
 Nothing is sent anywhere.
@@ -76,9 +78,10 @@ Pausa/
   WindowCatalog/     which windows exist, via the Accessibility API
   ThumbnailService/  ScreenCaptureKit thumbnails and matching them to windows
   OverlayController/ the bird's-eye view: panel, cards, returning to a window
-  Settings/          settings window, exclusions, shortcut field, login item
-  Onboarding/        the permissions/setup window
-  Core/              pure logic (formatting, focus stats, shortcut parsing, window fitting)
+  Components/        rows shared by Settings and onboarding: permissions, shortcut, toggles
+  Settings/          settings window (General, Privacy), exclusions, login item
+  Onboarding/        the welcome/setup window
+  Core/              pure logic (formatting, focus stats, shortcut rules, history retention, window fitting)
   Resources/         Info.plist, entitlements
 PausaTests/          unit tests (Swift Testing), run inside the app
 scripts/build.sh     build and test entry point
@@ -88,18 +91,18 @@ AGENTS.md            instructions for coding agents
 
 ### Dependencies
 
-One: [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus (MIT), for registering the global shortcut and storing it. It's pinned to exactly **2.4.0** because Pausa relies on one of its internal notification names. Its shortcut recorder field isn't used: Pausa has its own ([`ShortcutField`](Pausa/Settings/ShortcutField.swift)), because the library's field misbehaves on recent macOS. When Pausa is distributed, its MIT license requires shipping the library's copyright notice with the app.
+One: [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus (MIT), for registering the global shortcut and storing it. It's pinned to exactly **2.4.0** because Pausa relies on one of its internal notification names. Its shortcut recorder field isn't used: Pausa has its own ([`ShortcutRows`](Pausa/Components/ShortcutSection.swift)), because the library's field misbehaves on recent macOS. When Pausa is distributed, its MIT license requires shipping the library's copyright notice with the app.
 
 Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptureKit, ServiceManagement.
 
 ## Worth knowing before you change things
 
-- **Always sign with the same identity.** macOS ties the Accessibility and Screen Recording permissions to the app's signature. An ad-hoc build (or a different team) is a "new app", and the permissions you granted stop applying. `scripts/build.sh --test` and `--adhoc` build into `build/adhoc/` so they never replace the signed app.
+- **Always sign with the same identity.** macOS ties the Accessibility and Screen Recording permissions to the app's signature. An ad-hoc build (or a different team) is a "new app", and the permissions you granted stop applying. `scripts/build.sh --test` and `--adhoc` build into `build/adhoc/` so they never replace the signed app, and take that copy back out of macOS's list of apps afterwards, so macOS never opens it in place of the signed one.
 - **The signed build can't be borrowed.** It has the hardened runtime and no `get-task-allow`, so no other process can load its own code into Pausa or attach to it as a debugger and then act with Pausa's permissions. The cost: a debugger can't attach to it either.
 - **No App Sandbox.** The Accessibility API doesn't work in the sandbox, so Pausa can't go on the Mac App Store. It's meant to be distributed directly, notarized.
 - **No private APIs.** Window matching between Accessibility and ScreenCaptureKit uses process, position, size and title only, never `_AXUIElementGetWindow` or similar.
 - **Accessibility only sees the current desktop.** Pausa remembers windows as you visit desktops. For desktops you haven't visited since launch it lists windows through ScreenCaptureKit. A window hidden from its card while only ScreenCaptureKit saw it stays hidden once you visit its desktop: the first Accessibility window that matches it there takes over.
-- **The global shortcut is a standard macOS hotkey.** Pausa never reads your typing (no keyboard event tap). Consequences: keys that macOS or another app already uses never reach Pausa, and "secure keyboard input" (password fields, a stuck login window) blocks hotkeys for every app. Pausa warns about the latter in its menu and in Settings.
+- **The global shortcut is a standard macOS hotkey.** Pausa never reads your typing (no keyboard event tap). Consequences: keys that macOS or another app already uses never reach Pausa, and "secure keyboard input" (password fields, a stuck login window) blocks hotkeys for every app. Pausa warns about the latter in its menu.
 - **macOS may refuse to bring a menu bar app forward.** Since macOS 14, activating an app is only a request. Pausa's windows are ordered to the front regardless ([`Foreground`](Pausa/App/Foreground.swift)), and the bird's-eye view is a non-activating panel, like Spotlight.
 - **Thumbnails trigger the screen-recording indicator**, so Pausa captures only when the view opens, and never writes them to disk.
 - **Diagnostics** go to the unified log: `/usr/bin/log show --last 10m --predicate 'subsystem == "dev.pausa.Pausa"'`. They never include what you type or window titles. (In zsh, plain `log` is a shell builtin; use `/usr/bin/log`.)

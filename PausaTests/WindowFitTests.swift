@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Testing
 @testable import Pausa
 
@@ -40,32 +41,93 @@ struct WindowFitTests {
 }
 
 @MainActor
+@Suite(.serialized)
 struct SettingsWindowTests {
-    @Test func opensInsideTheScreenAndScrollsWhenShort() async throws {
-        let defaults = try #require(UserDefaults(suiteName: "SettingsWindowTests"))
-        defer { defaults.removePersistentDomain(forName: "SettingsWindowTests") }
-        let controller = SettingsWindowController(settings: SettingsStore(defaults: defaults), deleteHistory: {})
+    private func withController(_ body: (SettingsWindowController, SettingsStore, NSWindow) async throws -> Void) async throws {
+        let suite = "SettingsWindowTests"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsStore(defaults: defaults)
+        let controller = SettingsWindowController(settings: settings, hasHistory: { true }, deleteHistory: {})
         controller.show()
         let window = try #require(controller.window)
         defer { window.close() }
-        try await Task.sleep(for: .milliseconds(300))
-
-        let visible = try #require(window.screen?.visibleFrame)
-        #expect(window.frame.height <= visible.height)
-        #expect(visible.contains(window.frame))
-        // Opens as tall as the content needs (here, more than the minimum), capped by the screen.
-        #expect(window.contentRect(forFrameRect: window.frame).height > SettingsWindowController.minimumContentHeight + 100)
-
-        // Shorter than its content: the form scrolls.
-        window.setContentSize(NSSize(width: SettingsWindowController.contentWidth, height: SettingsWindowController.minimumContentHeight))
-        try await Task.sleep(for: .milliseconds(300))
-        let scrollView = try #require(Self.scrollViews(in: window.contentView).max { $0.frame.height < $1.frame.height })
-        let documentHeight = scrollView.documentView?.frame.height ?? 0
-        #expect(documentHeight > scrollView.contentView.bounds.height)
+        try await Task.sleep(for: .milliseconds(400))
+        try await body(controller, settings, window)
     }
 
-    private static func scrollViews(in view: NSView?) -> [NSScrollView] {
-        guard let view else { return [] }
-        return (view as? NSScrollView).map { [$0] } ?? [] + view.subviews.flatMap { scrollViews(in: $0) }
+    @Test func fitsEachPaneInsideTheScreen() async throws {
+        try await withController { controller, settings, window in
+            let visible = try #require(window.screen?.visibleFrame)
+            #expect(visible.contains(window.frame))
+            #expect(window.title == "Pausa Settings")
+            #expect(!window.styleMask.contains(.miniaturizable))
+            #expect(!window.styleMask.contains(.resizable))
+            #expect(window.toolbar?.selectedItemIdentifier?.rawValue == "general")
+            // Shown for the test, but never on the user's screen or in front of their app.
+            #expect(window.isVisible && window.alphaValue == 0 && !NSApp.isActive)
+            Self.snapshot(window, "settings-general")
+            let general = window.frame.height
+
+            controller.show(pane: .privacy)
+            #expect(settings.settingsPane == .privacy)
+            try await Task.sleep(for: .milliseconds(600))
+            #expect(window.title == "Pausa Settings")
+            #expect(window.toolbar?.selectedItemIdentifier?.rawValue == "privacy")
+            #expect(visible.contains(window.frame))
+            // Privacy has more in it than General.
+            #expect(window.frame.height > general + 100 || window.frame.height == visible.height)
+            Self.snapshot(window, "settings-privacy")
+        }
+    }
+
+    /// Renders the window into $TMPDIR/PausaSnapshots, to look at the layout without running the app.
+    static func snapshot(_ window: NSWindow, _ name: String) {
+        guard let view = window.contentView?.superview ?? window.contentView,
+              let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let directory = FileManager.default.temporaryDirectory.appending(path: "PausaSnapshots")
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? rep.representation(using: .png, properties: [:])?.write(to: directory.appending(path: "\(name).png"))
+    }
+}
+
+@MainActor
+struct OnboardingWindowTests {
+    @Test func fitsItsContent() async throws {
+        let suite = "OnboardingWindowTests"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let controller = OnboardingWindowController(settings: SettingsStore(defaults: defaults))
+        controller.show()
+        try await Task.sleep(for: .milliseconds(400))
+        let window = try #require(NSApp.windows.first { $0.title == "Welcome to Pausa" })
+        defer { window.close() }
+        #expect(window.titleVisibility == .hidden)
+        #expect(!window.styleMask.contains(.miniaturizable))
+        let visible = try #require(window.screen?.visibleFrame)
+        #expect(window.frame.height < visible.height)
+        #expect(window.frame.height > 400)
+        SettingsWindowTests.snapshot(window, "onboarding")
+    }
+}
+
+@MainActor
+struct NeverRecordedListTests {
+    /// Renders the list with a selected row, to check the selection is drawn (and its text readable).
+    @Test func rendersASelectedRow() throws {
+        let suite = "NeverRecordedListTests"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsStore(defaults: defaults)
+        let first = try #require(settings.exclusions.bundleIDs.first { InstalledApp(bundleID: $0) != nil })
+        let view = Form { Section("Never recorded") { NeverRecordedList(settings: settings, selection: first) } }
+            .formStyle(.grouped)
+            .frame(width: 440, height: 260)
+        let window = TestWindows.make(.init(x: 0, y: 0, width: 440, height: 260))
+        window.contentView = NSHostingView(rootView: view)
+        defer { window.close() }
+        window.layoutIfNeeded()
+        SettingsWindowTests.snapshot(window, "never-recorded-selected")
     }
 }

@@ -15,9 +15,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     private let overlay = OverlayController()
     private let settings = SettingsStore()
-    private lazy var settingsWindow = SettingsWindowController(settings: settings) { [weak self] in
-        self?.deleteAllHistory()
-    }
+    private lazy var settingsWindow = SettingsWindowController(
+        settings: settings,
+        hasHistory: { [weak self] in await self?.tracker.hasHistory() ?? false },
+        deleteHistory: { [weak self] in await self?.deleteAllHistory() }
+    )
     private lazy var onboarding = OnboardingWindowController(settings: settings)
     private let registry = WindowRegistry()
     private lazy var tracker = ActivityTracker(registry: registry, store: FocusLogStore())
@@ -33,11 +35,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// What ScreenCaptureKit listed when the view opened, to capture a window shown again.
     private var screenCaptureContent: SCShareableContent?
     private var workspaceTokens: [NSObjectProtocol] = []
+    private var retentionTimer: Timer?
 
     private static let overlaySuspension = "overlay"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard !AppEnvironment.isRunningTests else { return }
+        guard !AppEnvironment.isRunningTests else {
+            AppEnvironment.quietTestHost()
+            return
+        }
         AX.limitWaitingForHungApps()
 
         let isExcluded: (String?) -> Bool = { [settings] bundleID in
@@ -53,6 +59,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         tracker.start()
+        applyHistoryRetention()
+        settings.onHistoryRetentionChange = { [weak self] _ in self?.applyHistoryRetention() }
+        let retentionTimer = Timer(timeInterval: 60 * 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyHistoryRetention() }
+        }
+        retentionTimer.tolerance = 5 * 60
+        RunLoop.main.add(retentionTimer, forMode: .common)
+        self.retentionTimer = retentionTimer
         observeDesktopChanges()
         overlay.onDismiss = { [weak self] in
             guard let self else { return }
@@ -84,8 +98,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.hotkey.notice("shortcut is \(KeyboardShortcuts.getShortcut(for: .togglePause)?.description ?? "none", privacy: .public)")
         observeShortcutField()
 
-        if onboarding.shouldShowAtLaunch {
+        if let setup = SetupWindow.atLaunch(hasAccessibility: Permissions.hasAccessibility, hasCompletedSetup: settings.hasCompletedOnboarding) {
+            show(setup, reason: "launched")
+        }
+    }
+
+    /// Pausa opened again while it runs (Finder, Spotlight, `open`). It has no window of its own, so it shows
+    /// one only when Accessibility is missing.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard !AppEnvironment.isRunningTests else { return false }
+        if let setup = SetupWindow.whenInvoked(hasAccessibility: Permissions.hasAccessibility, hasCompletedSetup: settings.hasCompletedOnboarding) {
+            show(setup, reason: "reopened without Accessibility")
+        } else {
+            Log.app.notice("reopened with Accessibility: nothing to show")
+        }
+        return false
+    }
+
+    /// Sets Pausa up: the welcome window until setup is finished, then Settings on the Privacy pane.
+    private func show(_ setup: SetupWindow, reason: String) {
+        switch setup {
+        case .welcome:
+            Log.app.notice("\(reason, privacy: .public): showing the welcome window")
             onboarding.show()
+        case .privacySettings:
+            Log.app.notice("\(reason, privacy: .public): showing Settings › Privacy")
+            settingsWindow.show(pane: .privacy)
         }
     }
 
@@ -94,6 +132,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func togglePause() {
         if overlay.isVisible {
             overlay.dismiss(restoreFocus: true, reason: "toggled")
+            return
+        }
+        // Without Accessibility the view would be empty: set Pausa up instead.
+        if let setup = SetupWindow.whenInvoked(hasAccessibility: Permissions.hasAccessibility, hasCompletedSetup: settings.hasCompletedOnboarding) {
+            show(setup, reason: "invoked without Accessibility")
             return
         }
 
@@ -111,9 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         shownWindows = Dictionary(uniqueKeysWithValues: snapshot.windows.map { ($0.id, $0) })
         hiddenWindows = Dictionary(uniqueKeysWithValues: snapshot.hidden.map { ($0.id, $0) })
-        let notice: OverlayModel.Notice? =
-            !AXIsProcessTrusted() ? .needsAccessibility
-            : (settings.showThumbnails && !thumbnails.hasPermission ? .thumbnailsOff : nil)
+        let notice: OverlayModel.Notice? = settings.showThumbnails && !thumbnails.hasPermission ? .thumbnailsOff : nil
         let model = OverlayModel(
             cards: snapshot.windows.map { WindowCard(window: $0, focus: focus[$0.id]) },
             thumbnails: cachedThumbnails(for: snapshot.windows),
@@ -294,7 +335,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Diagnostics for changing the shortcut. Logs only the shortcut Pausa stores, never other keys.
     private func observeShortcutField() {
         let center = NotificationCenter.default
-        center.addObserver(forName: ShortcutRecording.shortcutDidChange, object: nil, queue: .main) { _ in
+        center.addObserver(forName: ShortcutModel.shortcutDidChange, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated {
                 let shortcut = KeyboardShortcuts.getShortcut(for: .togglePause)
                 Log.hotkey.notice("shortcut set to \(shortcut.map { ShortcutText.spelledOut($0) } ?? "none", privacy: .public)")
@@ -308,13 +349,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow.show()
     }
 
-    private func deleteAllHistory() {
+    private func deleteAllHistory() async {
         thumbnails.removeAll()
-        Task { await tracker.deleteAllHistory() }
+        await tracker.deleteAllHistory()
+    }
+
+    /// Removes the history older than the retention period. Runs at launch, when the period changes and hourly.
+    private func applyHistoryRetention() {
+        guard let cutoff = settings.historyRetention.cutoff(now: .now) else { return }
+        Task { await tracker.forgetHistory(endedBefore: cutoff) }
     }
 }
 
 enum AppEnvironment {
+    /// Tests run inside Pausa. They must never take the user's focus or put windows on their screen:
+    /// the test host can't become the active app, and its windows are shown fully transparent (`Foreground`).
+    @MainActor
+    static func quietTestHost() {
+        NSApp.setActivationPolicy(.prohibited)
+    }
+
     static var isRunningTests: Bool {
         let env = ProcessInfo.processInfo.environment
         return env["XCTestConfigurationFilePath"] != nil

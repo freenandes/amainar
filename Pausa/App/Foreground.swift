@@ -9,6 +9,10 @@ import AppKit
 @MainActor
 enum Foreground {
     static func show(_ window: NSWindow, name: String) {
+        if AppEnvironment.isRunningTests {
+            showUnobtrusively(window)
+            return
+        }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
@@ -25,9 +29,23 @@ enum Foreground {
 
     @discardableResult
     static func runModal(_ alert: NSAlert) -> NSApplication.ModalResponse {
+        if AppEnvironment.isRunningTests {
+            alert.layout()
+            showUnobtrusively(alert.window)
+            return alert.runModal()
+        }
         NSApp.activate()
         alert.layout()
         alert.window.orderFrontRegardless()
         return alert.runModal()
+    }
+
+    /// In tests: on screen as far as AppKit is concerned (laid out, sized, drawable), but invisible,
+    /// click-through, and without activating Pausa, so the user's desktop is left alone.
+    static func showUnobtrusively(_ window: NSWindow) {
+        window.alphaValue = 0
+        window.hasShadow = false
+        window.ignoresMouseEvents = true
+        window.orderFrontRegardless()
     }
 }

@@ -10,6 +10,9 @@ final class SettingsStore {
     private static let thumbnailsKey = "showThumbnails"
     private static let windowOrderKey = "windowOrder"
     private static let inFocusFirstKey = "inFocusFirst"
+    private static let retentionKey = "historyRetention"
+    private static let settingsPaneKey = "settingsPane"
+    private static let formerDefaultsRemovedKey = "removedFormerDefaultExclusions"
 
     @ObservationIgnored private let defaults: UserDefaults
     private(set) var exclusions: ExclusionList
@@ -29,6 +32,22 @@ final class SettingsStore {
         didSet { defaults.set(inFocusFirst, forKey: Self.inFocusFirstKey) }
     }
 
+    /// How long focus history is kept.
+    var historyRetention: HistoryRetention {
+        didSet {
+            defaults.set(historyRetention.rawValue, forKey: Self.retentionKey)
+            if historyRetention != oldValue { onHistoryRetentionChange?(historyRetention) }
+        }
+    }
+
+    /// The Settings pane last shown, where Settings reopens.
+    var settingsPane: SettingsPane {
+        didSet { defaults.set(settingsPane.rawValue, forKey: Self.settingsPaneKey) }
+    }
+
+    /// Called when the retention period changes, to apply it right away.
+    @ObservationIgnored var onHistoryRetentionChange: ((HistoryRetention) -> Void)?
+
     /// Called with a bundle ID right after it's excluded, to purge its history.
     @ObservationIgnored var onExcluded: ((String) -> Void)?
 
@@ -39,6 +58,16 @@ final class SettingsStore {
         showThumbnails = defaults.object(forKey: Self.thumbnailsKey) as? Bool ?? true
         windowOrder = defaults.string(forKey: Self.windowOrderKey).flatMap(WindowOrder.init(rawValue:)) ?? .default
         inFocusFirst = defaults.bool(forKey: Self.inFocusFirstKey)
+        historyRetention = defaults.string(forKey: Self.retentionKey).flatMap(HistoryRetention.init(rawValue:)) ?? .default
+        settingsPane = defaults.string(forKey: Self.settingsPaneKey).flatMap(SettingsPane.init(rawValue:)) ?? .general
+
+        if !defaults.bool(forKey: Self.formerDefaultsRemovedKey) {
+            defaults.set(true, forKey: Self.formerDefaultsRemovedKey)
+            if stored != nil {
+                ExclusionList.formerDefaultBundleIDs.forEach { exclusions.remove($0) }
+                save()
+            }
+        }
     }
 
     var hasCompletedOnboarding: Bool {

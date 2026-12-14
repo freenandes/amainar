@@ -1,6 +1,8 @@
 import AppKit
 import SwiftUI
 
+/// The welcome window. Shown at launch until setup is finished, when Pausa is invoked or opened again without
+/// Accessibility before then (after, that opens Settings › Privacy: `SetupWindow`), and from the menu's Permissions… item.
 @MainActor
 final class OnboardingWindowController {
     private let settings: SettingsStore
@@ -11,28 +13,31 @@ final class OnboardingWindowController {
         self.settings = settings
     }
 
-    /// At launch: whenever Accessibility is missing, or until onboarding was completed once.
-    var shouldShowAtLaunch: Bool {
-        !Permissions.hasAccessibility || !settings.hasCompletedOnboarding
-    }
-
     func show() {
         let window = self.window ?? makeWindow()
         self.window = window
+        if !window.isVisible { window.center() }
         Foreground.show(window, name: "Setup")
+        LiveRefresh.shared.windowShown(window)
     }
 
     private func makeWindow() -> NSWindow {
         let view = OnboardingView { [weak self] in
             self?.window?.close()
         }
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = "Pausa"
-        window.styleMask = [.titled, .closable]
+        let hosting = NSHostingController(rootView: view)
+        // The window takes the content's height and follows it.
+        hosting.sizingOptions = [.preferredContentSize]
+        let window = NSWindow(contentViewController: hosting)
+        // The header already says "Welcome to Pausa": no title. No minimize or zoom.
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.title = Copy.Onboarding.title
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         window.center()
-        // Done and the close button both finish setup once Accessibility is allowed; otherwise closing the
-        // window with its close button would bring setup back at every launch.
+        // Done and the close button both finish onboarding once Accessibility is allowed. Done is never
+        // disabled: without Accessibility, invoking Pausa brings this window back.
         closeObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification, object: window, queue: .main
         ) { [weak self] _ in

@@ -4,15 +4,15 @@ import Testing
 
 @MainActor
 struct ConfirmationTests {
-    @Test func cancelIsTheDefaultAndDeleteIsRed() {
+    /// Cancel is the prominent default; Delete is a plain secondary button, not red.
+    @Test func cancelIsTheDefaultAndDeleteIsSecondary() {
         let alert = Confirmation.destructiveAlert(message: "Delete all history?", informative: "", action: "Delete")
-        alert.layout()
         let cancel = alert.buttons[0], delete = alert.buttons[1]
         #expect(cancel.title == "Cancel")
         #expect(cancel.keyEquivalent == "\r")
         #expect(delete.title == "Delete")
         #expect(delete.keyEquivalent.isEmpty)
-        #expect(delete.hasDestructiveAction)
+        #expect(!delete.hasDestructiveAction)
     }
 
     /// Return and Esc both cancel the sheet; only a click on Delete confirms.
@@ -36,12 +36,11 @@ struct ConfirmationTests {
 
     /// Shows the confirmation as a sheet on a window, does `act` once it's up, returns the answer (nil if it hung).
     private func presentInWindow(_ act: @escaping @MainActor (NSAlert) throws -> Void) async throws -> Bool? {
-        let window = NSWindow(contentRect: .init(x: 200, y: 200, width: 520, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.makeKeyAndOrderFront(nil)
+        let window = TestWindows.make()
         defer { window.close() }
 
         let alert = Confirmation.destructiveAlert(message: "Delete all history?", informative: "", action: "Delete")
+        TestWindows.hide(alert)
         var answer: Bool?
         Confirmation.present(alert, on: window) { answer = $0 }
         try await Task.sleep(for: .milliseconds(500))

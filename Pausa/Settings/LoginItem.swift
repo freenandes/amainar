@@ -1,12 +1,10 @@
 import ServiceManagement
 
-/// "Open at login" via macOS's standard login items (System Settings › General › Login Items).
+/// "Open at login" via macOS's standard login items (System Settings › General › Login Items, or
+/// Login Items & Extensions from macOS 15).
 @MainActor
 enum LoginItem {
-    static var status: SMAppService.Status { SMAppService.mainApp.status }
-    static var isEnabled: Bool { status == .enabled }
-    /// macOS registered Pausa but wants the user to allow it in System Settings.
-    static var needsApproval: Bool { status == .requiresApproval }
+    static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
 
     static func setEnabled(_ enabled: Bool) throws {
         if enabled {
@@ -14,9 +12,5 @@ enum LoginItem {
         } else {
             try SMAppService.mainApp.unregister()
         }
-    }
-
-    static func openSystemSettings() {
-        SMAppService.openSystemSettingsLoginItems()
     }
 }

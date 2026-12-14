@@ -35,7 +35,6 @@ struct WindowCard: Identifiable {
 @MainActor
 final class OverlayModel {
     enum Notice {
-        case needsAccessibility
         case thumbnailsOff
     }
 

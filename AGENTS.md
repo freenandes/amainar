@@ -29,7 +29,7 @@ pause, see every open window with what you were doing there, go back.
 - No keyboard event tap for the shortcut: reading every keystroke conflicts with "trust is the product". The shortcut is a Carbon hotkey via KeyboardShortcuts.
 - Never log keystrokes, window titles or screen content. Diagnostics use `Log` (`os.Logger`, subsystem `dev.pausa.Pausa`) at `.notice`; `.info` is dropped within minutes.
 - Never persist thumbnails or (from v1) recognized screen text; store only the generated summary.
-- Excluded by default: password managers, Tor Browser and Mullvad Browser (every window is private), Pausa itself. Exclusions are editable by bundle id. "Delete All History" stays reachable (it lives in Settings).
+- Excluded by default: only apps that ship with macOS and show secrets (Keychain Access, Passwords), and Pausa itself. Never add third-party apps to the defaults: which ones to keep out is the user's call (see "To do" under Roadmap). Exclusions are editable (listed by app name, installed apps only; defaults for apps not installed stay active). "Delete History…" stays reachable (Settings › Privacy), and history is kept for a week by default.
 - Private windows of other browsers aren't recognized in v0, and that's documented: don't bring back matching window titles (too fragile across browsers and languages). Each card can hide its window (not shown, captured or recorded until it closes or is shown again from the view's header; its history goes when the view closes) or exclude its app.
 - Always sign with the same Apple Development identity (see `project.yml`); ad-hoc signing makes macOS forget the permissions.
 - Keep the hardened runtime on in every configuration, and `get-task-allow` out of the signed build (`scripts/build.sh`): otherwise any process can inject code into Pausa and use its Accessibility and Screen Recording permissions.
@@ -38,14 +38,15 @@ pause, see every open window with what you were doing there, go back.
 
 ## Architecture (as built, v0)
 
-- **App/**: `AppDelegate` wires everything. `StatusItemController` (left-click pauses, right-click menu), `Shortcuts` (default ⌃⌥⌘P), `Foreground` (orders windows front even when macOS declines activation), `Confirmation` (destructive alerts as sheets: Cancel default, Esc cancels), `SecureInput`, `Log`.
+- **App/**: `AppDelegate` wires everything. `StatusItemController` (left-click pauses, right-click menu), `Shortcuts` (default ⌃⌥⌘P), `Foreground` (orders windows front even when macOS declines activation), `Confirmation` (destructive alerts as sheets: Cancel is the prominent default for Return and Esc, the action a plain grey button; the user chose this over macOS's red action button), `SecureInput`, `Log`.
 - **ActivityTracker/**: `NSWorkspace` app activation + `AXObserver` (focused window, main window, title) on the frontmost app + 2 s poll. Ends a focus period on idle (5 min), sleep, lock, screensaver and while the view is open. Appends JSON Lines to `~/Library/Application Support/Pausa/focus-log.jsonl` (actor `FocusLogStore`). Keeps the windows in focus, one per desktop (`WindowsInFocus`): AX lists only the desktop on screen, so a window it lists on the same display shares the new window's desktop.
 - **WindowCatalog/**: AX only sees the current desktop, so `WindowRegistry` remembers AX elements as desktops are visited; windows on unvisited desktops come from ScreenCaptureKit only. `WindowRegistry` also holds the windows hidden from their card: by AX element, or by `CGWindowID` until AX first sees them (then the matching on-screen AX window takes over).
 - **ThumbnailService/**: `SCShareableContent` + `SCScreenshotManager` with `SCContentFilter(desktopIndependentWindow:)`, only while the view opens (every capture shows the recording indicator). `WindowMatcher` pairs windows; hidden windows take part as decoys so their picture can't go to another window. In-memory cache only.
 - **OverlayController/**: borderless full-screen non-activating `NSPanel` on all Spaces (like Spotlight); grid of cards ordered by the header's choice (recently opened, most focus, first opened, where "opened" is the first focus Pausa recorded; `WindowOrder`, remembered in `SettingsStore`) with an optional "Currently in focus first"; only the windows in focus are at full strength; each card has a menu (hover button or right-click): Hide This Window, Always Exclude *app*; the header's "N hidden" menu shows hidden windows again; Esc, the shortcut or empty-space click closes; `WindowActivator` unminimizes, raises (`AXRaise`) and activates.
-- **Settings/**: grouped SwiftUI form in a window capped to its screen (`WindowFit`) that scrolls; `ShortcutField` replaces KeyboardShortcuts' recorder (buggy on recent macOS); `ExclusionList`, `SettingsStore` (UserDefaults), `LoginItem` (`SMAppService`).
-- **Onboarding/**: Accessibility and Screen Recording, each with a plain reason; shortcut field.
-- **Core/**: pure, unit-tested logic (focus stats, formatting, shortcut parsing/text, window fitting).
+- **Components/**: one component per idea, shared by Settings and onboarding: `PermissionRows` (+ `PermissionStatus`, live), `ShortcutRows` (+ `ShortcutModel`: set, recording, warning, blocked, none), `ToggleRow`, `OpenAtLoginRow`, `RowLabel`. `LiveRefresh` keeps them current with one 1 s timer that runs only while Settings or onboarding is visible. All their copy lives in `App/Copy.swift`.
+- **Settings/**: AppKit window titled "Pausa Settings" with a `.preference` toolbar (General, Privacy; reopens on the last one), sized to the active pane's height and capped to its screen (`WindowFit`), past which it scrolls. Each pane is its own SwiftUI host, built once and hidden when not shown, so switching is instant; the window animates to the pane's height through `animator()`, never `setFrame(_:display:animate:)`, which blocks drawing and clicks until it ends. Grouped SwiftUI forms; `ExclusionList`, `SettingsStore` (UserDefaults), `LoginItem` (`SMAppService`).
+- **Onboarding/**: welcome window (no title, fits its content) built from the shared components; shown at launch until setup is finished, and when Pausa is invoked (shortcut, menu bar icon) or opened again without Accessibility before then; after setup, those open Settings › Privacy instead (`SetupWindow`). Opening Pausa again with Accessibility shows nothing.
+- **Core/**: pure, unit-tested logic (focus stats, formatting, shortcut rules and the reserved-shortcut list, shortcut text, history retention, window fitting, which setup window to show).
 
 ## Roadmap
 
@@ -58,6 +59,16 @@ One version at a time; don't write code for later versions ahead of time.
 - **v3:** session narrative at the top of the view ("You compared 3 suppliers and started the email") with a suggested next step.
 
 Storage moves from JSON Lines to SQLite (GRDB) once the log outgrows it.
+
+### To do: keeping sensitive apps out without guessing
+
+Only Keychain Access and Passwords are excluded by default; every other app is the user's choice. Decide before
+distribution how Pausa helps without guessing:
+
+- **Ask at setup:** onboarding offers "Never record…" with the installed apps to choose from, nothing preselected.
+- **Suggest from evidence:** an app that turns on secure input (password fields) is offered once for "Never recorded"; `SecureInput` already knows which app holds it.
+- **Private windows by mechanism, not by name:** the Chromium incognito check planned before v1; Tor Browser and Mullvad Browser (every window private) need an equivalent rather than a hard-coded list.
+- **Suggestions, not defaults:** decide whether a short local list of known password managers may appear as suggestions in the + menu, and who keeps it current.
 
 ## Stack
 
@@ -84,6 +95,7 @@ by reverting one merge. GitHub can't enforce this on a private repo on the free 
    (tests, signed build, what the user checked on screen).
 3. Don't merge it yourself. The user reviews and merges.
 - Write unit tests for pure logic. UI behavior can be tested inside the app with real windows and `NSApp.postEvent` key events (synthetic mouse clicks don't hit-test reliably).
+- **Development never disturbs the user's desktop.** Tests run inside Pausa, which the test host can't activate (`AppEnvironment.quietTestHost`); windows the code shows go through `Foreground`, which in tests orders them in fully transparent and click-through. Test-made windows and alerts use `TestWindows` (never `makeKeyAndOrderFront`), and anything audible or spoken (beeps, VoiceOver announcements) is injectable and turned off in tests. To look at a layout, render it to a PNG (`SettingsWindowTests.snapshot`) instead of showing it. Never launch Pausa yourself: the user does, when they want to try a build.
 
 ## Agent gotchas
 
@@ -92,3 +104,4 @@ by reverting one merge. GitHub can't enforce this on a private repo on the free 
 - Read logs with `/usr/bin/log show --predicate 'subsystem == "dev.pausa.Pausa"'`; in zsh, `log` is a builtin.
 - The signed build can sit waiting on a macOS keychain prompt for the signing key; run it in the background and tell the user if it doesn't finish.
 - Computer-use tools can't target Pausa (it isn't an installed app); verify in tests and logs, then ask the user to check on screen.
+- macOS opens Pausa by bundle ID (Quit & Reopen, Spotlight, login items) and may pick any copy Xcode ever registered: an old worktree's or a test build, without permissions or with old code. `scripts/build.sh` unregisters its ad-hoc builds; list stray copies with `lsregister -dump | grep 'path:.*Pausa.app'` (`lsregister` is in `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/`) and remove them with `lsregister -u <path>`. Pausa's logs give each process's binary path (`log show --style json`, `processImagePath`).

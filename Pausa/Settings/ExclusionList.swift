@@ -5,15 +5,21 @@ import Foundation
 /// Private browser windows aren't recognized: matching their titles proved too fragile (each browser words
 /// them differently in each language, and some say nothing). Each card can hide its window or exclude its app.
 struct ExclusionList: Equatable, Sendable {
-    /// Excluded out of the box: password managers, and browsers whose every window is private.
+    /// Excluded out of the box: only apps that ship with macOS and show secrets. Third-party apps (password
+    /// managers, private browsers) are yours to add: Pausa doesn't guess which ones you use.
     static let defaultBundleIDs: [String] = [
-        "com.1password.1password",      // 1Password 8
-        "com.agilebits.onepassword7",   // 1Password 7
-        "com.bitwarden.desktop",        // Bitwarden
         "com.apple.keychainaccess",     // Keychain Access
         "com.apple.Passwords",          // Passwords
-        "org.torproject.torbrowser",    // Tor Browser
-        "net.mullvad.mullvadbrowser",   // Mullvad Browser
+    ]
+
+    /// Third-party apps that earlier versions excluded by default. Removed once from a stored list, since nobody
+    /// chose them; added again by hand, they stay.
+    static let formerDefaultBundleIDs: [String] = [
+        "com.1password.1password",
+        "com.agilebits.onepassword7",
+        "com.bitwarden.desktop",
+        "org.torproject.torbrowser",
+        "net.mullvad.mullvadbrowser",
     ]
 
     var bundleIDs: [String]
