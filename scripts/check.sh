@@ -1,13 +1,13 @@
 #!/bin/sh
-# The check people, CI and Claude Code run before calling something done: budgets that keep Pausa small,
+# The check people, CI and Claude Code run before calling something done: budgets that keep Amainar small,
 # then SwiftLint. A few seconds, no build. Budgets only go down: lower one when code is deleted, and raise
 # one only with the maintainer's OK.
 
-MAX_SWIFT_LINES=4000                 # Pausa/**/*.swift without blank or comment lines; tests don't count
+MAX_SWIFT_LINES=4000                 # Amainar/**/*.swift without blank or comment lines; tests don't count
 ALLOWED_PACKAGES="KeyboardShortcuts" # every package in project.yml must be listed here
 MAX_AGENT_DOC_LINES=150              # CLAUDE.md + AGENTS.md, loaded into every agent session (target: 60)
 MAX_README_LINES=150
-MAX_SWIFTLINT_DISABLES=2             # swiftlint:disable comments in Pausa/ and PausaTests/
+MAX_SWIFTLINT_DISABLES=2             # swiftlint:disable comments in Amainar/ and AmainarTests/
 
 cd "$(dirname "$0")/.." || exit 1
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
@@ -18,7 +18,7 @@ fail() {
   failed=1
 }
 
-swift_lines=$(find Pausa -name '*.swift' -exec awk '
+swift_lines=$(find Amainar -name '*.swift' -exec awk '
   FNR == 1 { inblock = 0 }
   { sub(/^[ \t]+/, "") }
   inblock { if (index($0, "*/")) inblock = 0; next }
@@ -27,7 +27,7 @@ swift_lines=$(find Pausa -name '*.swift' -exec awk '
   { n++ }
   END { print n + 0 }' {} +)
 [ "$swift_lines" -le "$MAX_SWIFT_LINES" ] ||
-  fail "Budget: $swift_lines lines of Swift in Pausa/ > $MAX_SWIFT_LINES. Simplify or delete code to make room before adding more."
+  fail "Budget: $swift_lines lines of Swift in Amainar/ > $MAX_SWIFT_LINES. Simplify or delete code to make room before adding more."
 
 packages=$(awk '/^packages:/ { p = 1; next } /^[^ #]/ { p = 0 }
   p && /^  [^ #]/ { sub(/^  /, ""); sub(/:.*/, ""); print }' project.yml)
@@ -46,7 +46,7 @@ readme_lines=$(awk 'END { print NR }' README.md)
 [ "$readme_lines" -le "$MAX_README_LINES" ] ||
   fail "Budget: README.md has $readme_lines lines > $MAX_README_LINES. Cut or merge before adding."
 
-disables=$(grep -ro --include='*.swift' 'swiftlint:disable' Pausa PausaTests | wc -l | tr -d ' ')
+disables=$(grep -ro --include='*.swift' 'swiftlint:disable' Amainar AmainarTests | wc -l | tr -d ' ')
 [ "$disables" -le "$MAX_SWIFTLINT_DISABLES" ] ||
   fail "Budget: $disables swiftlint:disable comments > $MAX_SWIFTLINT_DISABLES. Fix the code instead of silencing the rule; a new false positive needs the maintainer's OK."
 

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Regenerates the Xcode project and builds Pausa (Debug) into ./build/Build/Products/Debug/Pausa.app.
+# Regenerates the Xcode project and builds Amainar (Debug) into ./build/Build/Products/Debug/Amainar.app.
 # Usage: scripts/build.sh            -> signed with DEVELOPMENT_TEAM from project.yml
 #        scripts/build.sh --adhoc    -> ad-hoc signed (compile checks only; macOS will forget permissions)
 #        scripts/build.sh --test     -> run unit tests (ad-hoc)
@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 
 xcodegen generate --quiet
 
-common=(-project Pausa.xcodeproj -scheme Pausa -configuration Debug -destination "platform=macOS")
+common=(-project Amainar.xcodeproj -scheme Amainar -configuration Debug -destination "platform=macOS")
 # Ad-hoc builds go to their own folder so they never replace the signed app in ./build,
 # which macOS has granted permissions to (and may have as a login item).
 adhoc=(-derivedDataPath build/adhoc CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=)
@@ -19,10 +19,10 @@ adhoc=(-derivedDataPath build/adhoc CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- 
 signed=(-derivedDataPath build -allowProvisioningUpdates CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO)
 
 # Xcode registers every app it builds with Launch Services, and macOS may then open an ad-hoc copy (no
-# permissions, old code) whenever it launches Pausa by bundle ID: Quit & Reopen, Spotlight, login items.
+# permissions, old code) whenever it launches Amainar by bundle ID: Quit & Reopen, Spotlight, login items.
 # Only the signed app stays registered.
 lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-forget_adhoc() { "$lsregister" -u "$PWD/build/adhoc/Build/Products/Debug/Pausa.app" 2>/dev/null || true; }
+forget_adhoc() { "$lsregister" -u "$PWD/build/adhoc/Build/Products/Debug/Amainar.app" 2>/dev/null || true; }
 
 case "${1:-}" in
   --adhoc) trap forget_adhoc EXIT; xcodebuild "${common[@]}" "${adhoc[@]}" build ;;

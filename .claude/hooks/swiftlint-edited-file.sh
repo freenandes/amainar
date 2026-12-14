@@ -5,7 +5,7 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 root=${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}
 file=$(jq -r '.tool_input.file_path // empty')
 case $file in
-  "$root"/Pausa/*.swift|"$root"/PausaTests/*.swift) ;;
+  "$root"/Amainar/*.swift|"$root"/AmainarTests/*.swift) ;;
   *) exit 0 ;;
 esac
 [[ -f $file ]] || exit 0
