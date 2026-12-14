@@ -1,0 +1,60 @@
+import Foundation
+
+/// Plain-language text shown on window cards. Pure, so it's unit-tested.
+enum CardFormatting {
+    /// "45 s", "12 min", "1 h 5 min", "2 h".
+    static func focusDuration(_ seconds: TimeInterval) -> String {
+        let total = Int(max(0, seconds).rounded(.down))
+        if total < 60 { return "\(total) s" }
+        let minutes = total / 60
+        if minutes < 60 { return "\(minutes) min" }
+        let hours = minutes / 60
+        let rest = minutes % 60
+        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
+    }
+
+    /// Footer line: "12 min of focus".
+    static func focusSummary(_ focus: WindowFocus?) -> String {
+        guard let focus else { return "Not focused since Amainar started" }
+        return "\(focusDuration(focus.total)) of focus"
+    }
+
+    /// The window's title, or "Untitled window" (the card names the app right above it).
+    static func title(_ title: String) -> String {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "Untitled window" : trimmed
+    }
+
+    /// The label on the thumbnail: "Minimized", or "On this desktop" for windows you can see without switching
+    /// desktops. Windows on other desktops have none.
+    static func badge(isMinimized: Bool, isOnOtherDesktop: Bool) -> String? {
+        if isMinimized { return "Minimized" }
+        return isOnOtherDesktop ? nil : "On this desktop"
+    }
+
+    /// A window as a menu item, like its card: "Google Chrome — Inbox", on one line, long titles ending in "…".
+    /// Just "Claude" when the title is only the app's name, rather than saying it twice.
+    static func menuTitle(_ cardTitle: String, appName: String, maxLength: Int = 60) -> String {
+        let oneLine = cardTitle.split(whereSeparator: \.isNewline).joined(separator: " ")
+        if oneLine.caseInsensitiveCompare(appName) == .orderedSame { return appName }
+        let short = oneLine.count > maxLength ? String(oneLine.prefix(maxLength - 1)) + "…" : oneLine
+        return "\(appName) — \(short)"
+    }
+
+    /// File name from `kAXDocumentAttribute`, or nil when it adds nothing to the title.
+    static func documentName(_ document: String?, title: String) -> String? {
+        guard let document, !document.isEmpty else { return nil }
+        let name: String
+        if let url = URL(string: document), url.isFileURL || url.scheme != nil {
+            name = url.lastPathComponent
+        } else {
+            name = (document as NSString).lastPathComponent
+        }
+        guard !name.isEmpty, name != "/" else { return nil }
+        let stem = (name as NSString).deletingPathExtension
+        if title.localizedCaseInsensitiveContains(name) || (!stem.isEmpty && title.localizedCaseInsensitiveContains(stem)) {
+            return nil
+        }
+        return name
+    }
+}

@@ -4,7 +4,7 @@
 # turn end after one retry, telling the user what still fails, so it can't loop.
 cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}" || exit 0
 input=$(cat)
-changed=$(git status --porcelain -- Pausa PausaTests project.yml CLAUDE.md AGENTS.md README.md \
+changed=$(git status --porcelain -- Amainar AmainarTests project.yml CLAUDE.md AGENTS.md README.md \
   .swiftlint.yml scripts/check.sh 2>/dev/null)
 [ -n "$changed" ] || exit 0
 output=$(scripts/check.sh 2>&1) && exit 0

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 stamp=build/analyze.stamp
 
 fingerprint() {
-  { find Pausa PausaTests -name '*.swift' -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum; shasum .swiftlint.yml; } |
+  { find Amainar AmainarTests -name '*.swift' -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum; shasum .swiftlint.yml; } |
     shasum | cut -d' ' -f1
 }
 

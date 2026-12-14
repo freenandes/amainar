@@ -1,7 +1,7 @@
-name: Pausa
+name: Amainar
 
 options:
-  bundleIdPrefix: dev.pausa
+  bundleIdPrefix: dev.amainar
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
@@ -9,7 +9,7 @@ options:
 packages:
   KeyboardShortcuts:
     url: https://github.com/sindresorhus/KeyboardShortcuts
-    # Pinned: Pausa listens for one of its internal notifications (KeyboardShortcuts_shortcutByNameDidChange).
+    # Pinned: Amainar listens for one of its internal notifications (KeyboardShortcuts_shortcutByNameDidChange).
     exactVersion: "2.4.0"
 
 settings:
@@ -21,54 +21,54 @@ settings:
     # Your Apple Development team ID. Always sign with the same identity:
     # with ad-hoc signing macOS forgets the permissions on every build.
     DEVELOPMENT_TEAM: 2D3JQYMR7D
-    # Every build, Debug included: without it any process can load its own code into Pausa
-    # (DYLD_INSERT_LIBRARIES) and use Pausa's Accessibility and Screen Recording permissions.
+    # Every build, Debug included: without it any process can load its own code into Amainar
+    # (DYLD_INSERT_LIBRARIES) and use Amainar's Accessibility and Screen Recording permissions.
     ENABLE_HARDENED_RUNTIME: YES
 
 targets:
-  Pausa:
+  Amainar:
     type: application
     platform: macOS
     sources:
-      - path: Pausa
+      - path: Amainar
     info:
-      path: Pausa/Resources/Info.plist
+      path: Amainar/Resources/Info.plist
       properties:
-        CFBundleDisplayName: Pausa
+        CFBundleDisplayName: Amainar
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: "1"
         LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.productivity
     entitlements:
-      path: Pausa/Resources/Pausa.entitlements
+      path: Amainar/Resources/Amainar.entitlements
       properties:
         com.apple.security.app-sandbox: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.pausa.Pausa
-        PRODUCT_NAME: Pausa
+        PRODUCT_BUNDLE_IDENTIFIER: dev.amainar.Amainar
+        PRODUCT_NAME: Amainar
     dependencies:
       - package: KeyboardShortcuts
 
-  PausaTests:
+  AmainarTests:
     type: bundle.unit-test
     platform: macOS
     sources:
-      - path: PausaTests
+      - path: AmainarTests
     dependencies:
-      - target: Pausa
+      - target: Amainar
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.pausa.PausaTests
+        PRODUCT_BUNDLE_IDENTIFIER: dev.amainar.AmainarTests
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:
-  Pausa:
+  Amainar:
     build:
       targets:
-        Pausa: all
-        PausaTests: [test]
+        Amainar: all
+        AmainarTests: [test]
     test:
       targets:
-        - PausaTests
+        - AmainarTests

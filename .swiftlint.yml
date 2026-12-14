@@ -1,8 +1,8 @@
 # A deterministic guard against code bloat: small files, short types and functions, little nesting,
 # no architecture ceremony. Only the rules below run. Fix the code, not the limits.
 included:
-  - Pausa
-  - PausaTests
+  - Amainar
+  - AmainarTests
 
 only_rules:
   - file_length
@@ -49,5 +49,5 @@ custom_rules:
     name: No architecture ceremony
     regex: '\b(?:class|struct|enum|actor|protocol|typealias)\s+\w*(?:ViewModel|Coordinator|Manager|Service|Repository|Factory|Provider|Helpers?|Utils?)\b'
     excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
-    message: Name the type for what it is. Pausa uses plain SwiftUI views and @Observable models.
+    message: Name the type for what it is. Amainar uses plain SwiftUI views and @Observable models.
     severity: error
