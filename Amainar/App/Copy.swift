@@ -6,11 +6,31 @@ import Foundation
 enum Copy {
     /// "like ⌃⌥⌘": the modifiers Amainar recommends, also its default shortcut's.
     static let recommendedModifiers = "⌃⌥⌘"
+    static let nothingLeaves = String(localized: "Nothing leaves this Mac.")
 
     enum Settings {
         static let windowTitle = String(localized: "Amainar Settings")
         static let general = String(localized: "General")
         static let privacy = String(localized: "Privacy")
+        static let about = String(localized: "About")
+    }
+
+    enum About {
+        static let name = "Amainar"
+        static func version(_ version: String) -> String { String(localized: "Version \(version)") }
+        static let summary = String(localized: "Switching apps all day makes it easy to lose the thread. Amainar shows every open window and how long you spent in each, so you can go straight back.")
+        static let howTo = String(localized: "How to use it")
+        static let openTitle = String(localized: "Open the view")
+        static func openCaption(shortcut: String) -> String { String(localized: "Press \(shortcut) or click the menu bar icon.") }
+        static let backTitle = String(localized: "Go back to a window")
+        static let backCaption = String(localized: "Click that window's card to return to your task.")
+        static let hideTitle = String(localized: "Hide a window or close the view")
+        static let hideCaption = String(localized: "Use a card's menu to hide or exclude it. Press Esc to close.")
+        static let links = String(localized: "Useful links")
+        static let reportBug = String(localized: "Report a bug")
+        static let contribute = String(localized: "Contribute")
+        static let releaseNotes = String(localized: "Release notes")
+        static let copyright = String(localized: "© 2026 Pedro MC Fernandes. MIT License.")
     }
 
     enum General {
@@ -124,7 +144,6 @@ enum Copy {
         }
         static let introWithoutShortcut = String(localized: "Lost the thread? Click Amainar's icon in the menu bar to see every open window, most recent first.")
         static let options = String(localized: "Options")
-        static let nothingLeaves = String(localized: "Nothing leaves this Mac.")
         static let done = String(localized: "Done")
     }
 }

@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// The two Settings panes. Two on purpose: don't add a third.
+/// The Settings panes, in toolbar order.
 enum SettingsPane: String, CaseIterable {
     case general
     case privacy
+    case about
 
     var title: String {
         switch self {
         case .general: Copy.Settings.general
         case .privacy: Copy.Settings.privacy
+        case .about: Copy.Settings.about
         }
     }
 
@@ -16,6 +18,7 @@ enum SettingsPane: String, CaseIterable {
         switch self {
         case .general: "gearshape"
         case .privacy: "hand.raised"
+        case .about: "info.square"
         }
     }
 }
@@ -64,6 +67,7 @@ struct SettingsPaneView: View {
         switch pane {
         case .general: GeneralPane(settings: settings)
         case .privacy: PrivacyPane(settings: settings, history: history, onDeleteHistory: onDeleteHistory)
+        case .about: AboutPane()
         }
     }
 }
