@@ -5,7 +5,7 @@
 
 MAX_SWIFT_LINES=4000                 # Amainar/**/*.swift without blank or comment lines; tests don't count
 ALLOWED_PACKAGES="KeyboardShortcuts" # every package in project.yml must be listed here
-MAX_AGENT_DOC_LINES=150              # CLAUDE.md + AGENTS.md, loaded into every agent session (target: 60)
+MAX_AGENT_DOC_LINES=59               # CLAUDE.md + AGENTS.md, loaded into every agent session
 MAX_README_LINES=150
 MAX_SWIFTLINT_DISABLES=2             # swiftlint:disable comments in Amainar/ and AmainarTests/
 
