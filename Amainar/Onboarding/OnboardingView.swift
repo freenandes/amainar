@@ -1,11 +1,9 @@
-import KeyboardShortcuts
 import SwiftUI
 
 /// Welcome, permissions, the shortcut and Open at login: the same components as Settings.
 struct OnboardingView: View {
     var onDone: () -> Void
 
-    @State private var shortcut = KeyboardShortcuts.getShortcut(for: .togglePause)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,9 +34,6 @@ struct OnboardingView: View {
             .padding(.bottom, 20)
         }
         .frame(width: 440)
-        .onReceive(NotificationCenter.default.publisher(for: ShortcutModel.shortcutDidChange)) { _ in
-            shortcut = KeyboardShortcuts.getShortcut(for: .togglePause)
-        }
     }
 
     private var header: some View {
@@ -52,6 +47,6 @@ struct OnboardingView: View {
 
     /// Names the real shortcut, live; without one, the menu bar icon.
     private var intro: String {
-        shortcut.map { Copy.Onboarding.intro(shortcut: $0.description) } ?? Copy.Onboarding.introWithoutShortcut
+        GlobalShortcut.current().map { Copy.Onboarding.intro(shortcut: $0.description) } ?? Copy.Onboarding.introWithoutShortcut
     }
 }

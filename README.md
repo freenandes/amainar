@@ -97,9 +97,7 @@ AGENTS.md            instructions for coding agents
 
 ### Dependencies
 
-[KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus (MIT), for registering the global shortcut and storing it. It's pinned to exactly **2.4.0** because Amainar relies on one of its internal notification names. Its shortcut recorder field isn't used: Amainar has its own ([`ShortcutRows`](Amainar/Components/ShortcutSection.swift)), because the library's field misbehaves on recent macOS.
-
-Everything else is Apple's native: SwiftUI, AppKit, the Accessibility API, ScreenCaptureKit, ServiceManagement.
+None: only Apple's frameworks. SwiftUI, AppKit, the Accessibility API, ScreenCaptureKit, ServiceManagement, and Carbon's `RegisterEventHotKey` for the global shortcut ([`GlobalShortcut`](Amainar/App/Shortcuts.swift)).
 
 ## Worth knowing before you change things
 

@@ -1,7 +1,6 @@
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
-import KeyboardShortcuts
 
 /// The shortcuts macOS reports as its own (System Settings › Keyboard › Keyboard Shortcuts), as they are now.
 enum SystemShortcuts {
@@ -35,10 +34,9 @@ enum MenuConflicts {
     }
 
     @MainActor
-    static func find(_ shortcut: KeyboardShortcuts.Shortcut) async -> MenuConflict? {
+    static func find(_ hotKey: HotKey) async -> MenuConflict? {
         guard AXIsProcessTrusted() else { return nil }
-        let hotKey = HotKey(shortcut)
-        let character = ShortcutText.keyName(shortcut).uppercased()
+        let character = ShortcutText.keyName(hotKey).uppercased()
         let own = ProcessInfo.processInfo.processIdentifier
         let candidates = NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular && $0.processIdentifier != own }

@@ -6,12 +6,6 @@ options:
     macOS: "14.0"
   createIntermediateGroups: true
 
-packages:
-  KeyboardShortcuts:
-    url: https://github.com/sindresorhus/KeyboardShortcuts
-    # Pinned: Amainar listens for one of its internal notifications (KeyboardShortcuts_shortcutByNameDidChange).
-    exactVersion: "2.4.0"
-
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -48,8 +42,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.amainar.Amainar
         PRODUCT_NAME: Amainar
-    dependencies:
-      - package: KeyboardShortcuts
 
   AmainarTests:
     type: bundle.unit-test
