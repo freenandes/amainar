@@ -39,7 +39,7 @@ Screen Recording takes effect after Amainar restarts; the setup window has a **R
 
 | What | Where | Notes |
 |---|---|---|
-| Focus history | `~/Library/Application Support/Amainar/focus-log.jsonl` | One line per focus period: app, window title, document, start and end. Kept for a week by default; delete it from Settings › Privacy. |
+| Focus history | `~/Library/Application Support/Amainar/focus-log.jsonl` | One line per focus period: the app's bundle ID, an ID for the window that's new at each launch, start and end. Never window titles, file names or paths. Kept for a week by default; delete it from Settings › Privacy. |
 | Settings | `defaults read dev.amainar.Amainar` | Shortcut, exclusions, thumbnails on/off, history retention, last Settings pane. |
 | Thumbnails | Memory only | Gone when Amainar quits. |
 

@@ -8,8 +8,7 @@ struct FocusStatsTests {
     let b = UUID()
 
     func interval(_ id: UUID, from start: TimeInterval, to end: TimeInterval) -> FocusInterval {
-        FocusInterval(windowID: id, bundleID: "com.example", appName: "Example", pid: 1, title: "T",
-                      document: nil, start: t0 + start, end: t0 + end)
+        FocusInterval(windowID: id, bundleID: "com.example", start: t0 + start, end: t0 + end)
     }
 
     @Test func summarizesTotalsAndFirstAndLastFocusPerWindow() {
