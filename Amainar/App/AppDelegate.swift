@@ -28,7 +28,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let thumbnails = Thumbnails()
     /// The bird's-eye view while it's open.
     private var session: OverlaySession?
-    private var retentionTimer: Timer?
 
     private static let overlaySuspension = "overlay"
 
@@ -171,7 +170,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         retentionTimer.tolerance = 5 * 60
         RunLoop.main.add(retentionTimer, forMode: .common)
-        self.retentionTimer = retentionTimer
     }
 
     private func applyHistoryRetention() {

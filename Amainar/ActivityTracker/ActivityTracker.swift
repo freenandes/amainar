@@ -28,7 +28,6 @@ final class ActivityTracker {
     private(set) var windowsInFocus: Set<UUID> = []
 
     private lazy var focusObserver = FocusObserver { [weak self] in self?.refresh() }
-    private var pollTimer: Timer?
     private var tokens: [(NotificationCenter, NSObjectProtocol)] = []
     private var suspensions: Set<String> = []
     private var isIdle = false
@@ -64,7 +63,6 @@ final class ActivityTracker {
         }
         timer.tolerance = 0.5
         RunLoop.main.add(timer, forMode: .common)
-        pollTimer = timer
 
         refresh()
     }
