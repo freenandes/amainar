@@ -18,7 +18,7 @@ Everything stays on your Mac. Amainar makes no network connections.
 - **Every desktop.** Windows on other desktops (Spaces) appear too. The cards of windows on the desktop you're on say **On this desktop**; macOS doesn't let apps name the others.
 - **Focus history** is recorded in the background from launch. It pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
 - **Privacy by default.** Never recorded or shown: Keychain Access, Passwords and Amainar itself. Add your password manager, private browsers like Tor Browser and any other app to that list, in Settings or from its card: Amainar doesn't guess which apps you use.
-- **Private browser windows aren't recognized yet.** They show up and are recorded like any other window. Hide one from its card, or exclude the browser. (Telling them apart by title proved too fragile: every browser words it differently, in every language. Chromium browsers can say which windows are incognito, which Amainar will ask before v1; a browser extension will cover browsers fully in v2.)
+- **Private browser windows aren't recognized yet.** They show up and are recorded like any other window. Hide one from its card, or exclude the browser. (Telling them apart by title proved too fragile: every browser words it differently, in every language. Chromium browsers can say which windows are incognito, which Amainar will ask before its first public release; a browser extension will cover browsers fully later.)
 
 ## Using it
 
@@ -128,13 +128,7 @@ Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptur
 
 ## Roadmap
 
-Planned work is tracked in the [Amainar roadmap](https://github.com/users/freenandes/projects/2/views/1). In short:
-
-- **v0** (now): menu bar, shortcut, focus logging, bird's-eye view with thumbnails, click to return, exclusions, hiding a window or excluding its app from its card. No AI.
-- **Before v1:** recognize incognito windows in Chromium browsers (Chrome, Edge, Brave and others) by asking the browser, and keep them out.
-- **v1:** text recognition on each thumbnail plus an on-device model (Apple Foundation Models, macOS 26) writes one plain sentence per window ("You were adjusting the pricing section"), loaded progressively.
-- **v2:** per-app detail: browsers handled fully by a browser extension (tabs, tab groups, private windows), Claude Code sessions, Mail, VS Code; more detail when a card is expanded.
-- **v3:** a short narrative of the session and a suggested next step.
+Planned work lives in the [Amainar roadmap](https://github.com/users/freenandes/projects/2/views/1) on GitHub Projects: one milestone per version, starting with v0.1, the first public release.
 
 ## License
 

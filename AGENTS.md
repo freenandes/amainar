@@ -11,7 +11,7 @@ A small, simple codebase is a feature. README.md covers what the app does, build
 
 ## Product and privacy (no tool enforces these)
 
-- Build only the current roadmap version (README › Roadmap); no code for later versions.
+- Planned work lives in the [Amainar roadmap](https://github.com/users/freenandes/projects/2/views/1) as issues with a milestone, never in docs. Build only the current milestone.
 - Nothing leaves the Mac: no network access unless the user decides otherwise.
 - No private APIs (e.g. `_AXUIElementGetWindow`): match AX windows to `SCWindow`s by pid, frame, title and on-screen state.
 - No keyboard event tap: the shortcut is a Carbon hotkey via KeyboardShortcuts. Never depend on tools like Karabiner.
