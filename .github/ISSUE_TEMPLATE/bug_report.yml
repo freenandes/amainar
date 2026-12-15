@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in Amainar doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Issues are public: leave out window titles, file names, screenshots of private windows and your focus history.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Press the shortcut
+        2. Click a card
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: amainar-version
+    attributes:
+      label: Amainar version
+      description: In Finder, select Amainar and choose File › Get Info.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version
+      description: Apple menu › About This Mac.
+      placeholder: "15.2"
+    validations:
+      required: true
+  - type: checkboxes
+    id: permissions
+    attributes:
+      label: Permissions turned on
+      description: System Settings › Privacy & Security.
+      options:
+        - label: Accessibility
+        - label: Screen Recording
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (optional)
+      description: |
+        Run this in Terminal right after the problem happens. Amainar's logs never include what you type or window titles.
+        `/usr/bin/log show --last 10m --predicate 'subsystem == "dev.amainar.Amainar"'`
+      render: shell
