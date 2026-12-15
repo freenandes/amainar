@@ -6,19 +6,17 @@ Switching between apps all day makes it easy to lose the thread. Press a shortcu
 
 Everything stays on your Mac. Amainar makes no network connections.
 
-> **Status:** v0 (working prototype, no AI), in American English only. "Amainar" is a working name.
-
 ## What it does
 
-- **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**, Control-Option-Command-P) or click the menu bar icon. A full-screen view shows one card per open window, not grouped by app. The header orders them by when each window was opened (newest or oldest first) or by most focus, and can put the windows in focus first. "Opened" means when Amainar first recorded you in the window, so the windows it hasn't recorded since it started come last.
+- **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**) or click the menu bar icon. A full-screen view shows one card per open window.
 - **Each card shows** a thumbnail of the window, the app's icon and name, its full title, the open document's file name when the app reports one and the title doesn't already show it, and the total focus time since Amainar started.
-- **Where you left off stands out.** The window you were last in on each desktop is in focus and shown at full strength; every other window is dimmed, however long you spent in it. With five desktops in use, five cards stand out.
-- **Back in one click.** Clicking a card closes the view, brings that app forward and raises that exact window, even on another desktop or minimized. Esc, the shortcut again, or a click on empty space closes the view.
+- **Where you left off stands out.** The window you were last in on each desktop is in focus and shown at full strength; every other window is dimmed, however long you spent in it. E.g., with five desktops in use, five cards stand out.
+- **Back in one click.** Clicking a card closes the view, brings that app forward and raises that exact window, even on another desktop or minimized. Esc, the chosen open/close shortcut, or a click on the empty space closes the view.
 - **Keep a window out.** Each card has a menu (the **…** button on hover, or right-click): **Hide This Window** takes it out of the view until it closes, stops recording it and forgets its focus time; **Always Exclude** *app* adds the app to the "Never recorded" list. While windows are hidden, the view's header says how many (**2 hidden**): click it and choose one to show it again.
-- **Every desktop.** Windows on other desktops (Spaces) appear too. The cards of windows on the desktop you're on say **On this desktop**; macOS doesn't let apps name the others.
+- **Every desktop.** Windows on other desktops (Spaces) appear too. The cards of windows on the desktop you're on say **On this desktop**.
 - **Focus history** is recorded in the background from launch. It pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
-- **Privacy by default.** Never recorded or shown: Keychain Access, Passwords and Amainar itself. Add your password manager, private browsers like Tor Browser and any other app to that list, in Settings or from its card: Amainar doesn't guess which apps you use.
-- **Private browser windows aren't recognized yet.** They show up and are recorded like any other window. Hide one from its card, or exclude the browser. (Telling them apart by title proved too fragile: every browser words it differently, in every language. Chromium browsers can say which windows are incognito, which Amainar will ask before its first public release; a browser extension will cover browsers fully later.)
+- **Privacy by default.** Never recorded or shown: Keychain Access, Passwords and Amainar itself. Add your password manager, private browsers like Tor Browser and any other app to that list, in Settings or from its card. **Amainar doesn't guess which private apps you use.**
+- **Private browser windows aren't recognized yet.** They show up and are recorded like any other window. Hide one from its card, or exclude the browser.
 
 ## Using it
 
@@ -31,9 +29,9 @@ On first launch, Amainar asks for two permissions and explains why:
 
 Screen Recording takes effect after Amainar restarts; the setup window has a **Reopen Amainar** button.
 
-- **Left-click** the menu bar icon to open the view. **Right-click** (or Control-click) it for the menu: Pause, Settings…, Permissions…, Quit.
-- **Without Accessibility**, the shortcut, the menu bar icon and opening Amainar again (from Finder or Spotlight) show where to turn it on: the setup window until you've finished setup, **Settings › Privacy** after. With Accessibility on, opening Amainar again shows nothing; use the menu bar icon.
-- **Settings** opens from that menu or from the **Settings** button in the view (⌘, while the view is open). **General**: open at login, thumbnails on or off, the shortcut. **Privacy**: permissions, the "Never recorded" list, **Delete History…** and how long history is kept (1 day, 1 week by default, 1 month or forever).
+- **Left-click** the menu bar icon to open the view. **Right-click** (or Control-click) it for the context menu.
+- **Without Accessibility**, the shortcut, the menu bar icon and opening Amainar again (from Finder or Spotlight) show where to turn it on: the setup window until you've finished setup, and in **Settings › Privacy** after. With Accessibility on, opening Amainar again shows no permission prompts.
+- **Settings** opens from that top bar icon menu or from the **Settings** button in the view. **General**: open at login, thumbnails on or off, the keyboard shortcut. **Privacy**: permissions, the "Never recorded" list, the **Delete History…** and how long history is kept.
 - **Changing the shortcut:** click it and press the new keys; Esc keeps the old one. Apple's standard shortcuts (⌘P, ⌘C, ⌘Space…) and the ones macOS reports as its own are refused. A shortcut that a running app shows in its menus is saved with a warning naming the app, since Amainar's global shortcut wins over it. Apps that aren't running and other utilities' global shortcuts can't be detected.
 - macOS shows its screen-recording indicator briefly whenever Amainar captures thumbnails. That happens only when you open the view, never in the background. Turn thumbnails off in Settings to avoid it entirely.
 
@@ -99,9 +97,9 @@ AGENTS.md            instructions for coding agents
 
 ### Dependencies
 
-One: [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus (MIT), for registering the global shortcut and storing it. It's pinned to exactly **2.4.0** because Amainar relies on one of its internal notification names. Its shortcut recorder field isn't used: Amainar has its own ([`ShortcutRows`](Amainar/Components/ShortcutSection.swift)), because the library's field misbehaves on recent macOS. When Amainar is distributed, its MIT license requires shipping the library's copyright notice with the app.
+[KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus (MIT), for registering the global shortcut and storing it. It's pinned to exactly **2.4.0** because Amainar relies on one of its internal notification names. Its shortcut recorder field isn't used: Amainar has its own ([`ShortcutRows`](Amainar/Components/ShortcutSection.swift)), because the library's field misbehaves on recent macOS.
 
-Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptureKit, ServiceManagement.
+Everything else is Apple's native: SwiftUI, AppKit, the Accessibility API, ScreenCaptureKit, ServiceManagement.
 
 ## Worth knowing before you change things
 
@@ -112,7 +110,7 @@ Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptur
 - **Accessibility only sees the current desktop.** Amainar remembers windows as you visit desktops. For desktops you haven't visited since launch it lists windows through ScreenCaptureKit. A window hidden from its card while only ScreenCaptureKit saw it stays hidden once you visit its desktop: the first Accessibility window that matches it there takes over.
 - **The global shortcut is a standard macOS hotkey.** Amainar never reads your typing (no keyboard event tap). Consequences: keys that macOS or another app already uses never reach Amainar, and "secure keyboard input" (password fields, a stuck login window) blocks hotkeys for every app. Amainar warns about the latter in its menu.
 - **macOS may refuse to bring a menu bar app forward.** Since macOS 14, activating an app is only a request. Amainar's windows are ordered to the front regardless ([`Foreground`](Amainar/App/Foreground.swift)), and the bird's-eye view is a non-activating panel, like Spotlight.
-- **Thumbnails trigger the screen-recording indicator**, so Amainar captures only when the view opens, and never writes them to disk.
+- **Thumbnails capturing triggers the screen-recording indicator**, so Amainar captures only when the view opens, and never writes them to disk.
 - **Diagnostics** go to the unified log: `/usr/bin/log show --last 10m --predicate 'subsystem == "dev.amainar.Amainar"'`. They never include what you type or window titles. (In zsh, plain `log` is a shell builtin; use `/usr/bin/log`.)
 - **Tests run inside the app** and share its settings domain, so tests that store anything use their own keys and clean up. Some tests drive real windows with simulated keypresses.
 
@@ -132,4 +130,4 @@ Planned work lives in the [Amainar roadmap](https://github.com/users/freenandes/
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE)
