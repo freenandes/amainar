@@ -128,6 +128,8 @@ Everything else is Apple's: SwiftUI, AppKit, the Accessibility API, ScreenCaptur
 
 ## Roadmap
 
+Planned work is tracked in the [Amainar roadmap](https://github.com/users/freenandes/projects/2/views/1). In short:
+
 - **v0** (now): menu bar, shortcut, focus logging, bird's-eye view with thumbnails, click to return, exclusions, hiding a window or excluding its app from its card. No AI.
 - **Before v1:** recognize incognito windows in Chromium browsers (Chrome, Edge, Brave and others) by asking the browser, and keep them out.
 - **v1:** text recognition on each thumbnail plus an on-device model (Apple Foundation Models, macOS 26) writes one plain sentence per window ("You were adjusting the pricing section"), loaded progressively.
