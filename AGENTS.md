@@ -28,7 +28,7 @@ A small, simple codebase is a feature. README.md covers what the app does, build
 - Plain SwiftUI views and a few `@Observable` models; AppKit only where SwiftUI can't (panel, menu bar, windows).
 - Native macOS components first. No new packages: KeyboardShortcuts, pinned to 2.4.0, is the only one.
 - No protocol without two real conformers today. No single-use helpers, no comments that restate the code.
-- Make the smallest diff that solves the problem; deleting code is a valid solution. No new docs files.
+- Before adding code, look for existing code that does the same thing and reuse it. Make the smallest diff that solves the problem; deleting code is a valid solution. No new docs files.
 - Put pure logic in `Core/` and unit-test it.
 - Never block the main thread. Resize windows through `animator()`, never `setFrame(_:display:animate:)`.
 - Destructive confirmations go through `Confirmation`: Cancel is the default button, by the user's choice.

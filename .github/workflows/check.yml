@@ -1,7 +1,7 @@
 name: Check
 
 # Every pull request that touches what scripts/check.sh covers: its budgets, then `swiftlint lint --strict`,
-# on Linux, under a minute at Linux's 1× rate. The analyzer needs a macOS build, whose minutes count 10× on
+# then jscpd for duplicated code, on Linux, under a minute at Linux's 1× rate. The analyzer needs a macOS build, whose minutes count 10× on
 # a private repo, so it doesn't run here: agents run `scripts/build.sh --analyze` before opening a PR
 # (AGENTS.md), and swiftlint-analyze.yml runs it weekly as a safety net.
 on:
@@ -31,3 +31,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: sh scripts/check.sh
+
+  # Any copy-pasted block of 50+ tokens in the app fails the PR. CI only, so contributors don't need Node.
+  duplicates:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npx --yes jscpd@5.4.3 --min-tokens 50 --format swift --exit-code 1 --reporters console Amainar
