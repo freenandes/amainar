@@ -28,7 +28,7 @@ enum Copy {
     enum Shortcut {
         static let section = String(localized: "Keyboard shortcut")
         static let title = String(localized: "Open and close Amainar")
-        static let caption = String(localized: "Click to set a new one. Use at least three modifier keys, like \(recommendedModifiers), to avoid clashes with other shortcuts.")
+        static let caption = String(localized: "Click to set a new shortcut. Use at least three modifier keys, like \(recommendedModifiers), to avoid clashes with other shortcuts.")
         static let recordingCaption = String(localized: "Press the new keys, or Esc to cancel. Use at least three modifier keys, like \(recommendedModifiers), to avoid clashes with other shortcuts.")
         static let pressKeys = String(localized: "Press keys")
         static let removeTitle = String(localized: "Remove shortcut")
