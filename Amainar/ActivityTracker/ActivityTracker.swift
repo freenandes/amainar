@@ -92,11 +92,9 @@ final class ActivityTracker {
         guard suspensions.isEmpty, !isIdle else { return }
         let target = currentTarget(now: now)
         if let open, let target, open.period.windowID == target.period.windowID {
-            // Same window, maybe a new title (another tab, a page loading, a counter): the period goes on and
-            // keeps the latest title. Ending it here would drop the focus time of windows whose title changes
-            // more than once a second, since periods under `minimumDuration` aren't recorded.
-            self.open?.period.title = target.period.title
-            self.open?.period.document = target.period.document
+            // Same window, maybe a new title (another tab, a page loading, a counter): the period goes on.
+            // Ending it here would drop the focus time of windows whose title changes more than once a second,
+            // since periods under `minimumDuration` aren't recorded.
             return
         }
         closeOpen(at: now)
@@ -135,11 +133,11 @@ final class ActivityTracker {
         focusObserver.watch(pid: pid, window: window)
 
         guard let window else { return nil }
-        // Windows hidden from their card aren't recorded; their title isn't even read.
+        // Windows hidden from their card aren't recorded.
         let windowID = registry.id(for: window, pid: pid)
         guard !registry.isHidden(windowID) else { return nil }
 
-        return (window, FocusInterval(windowID: windowID, window: window, app: app, start: now))
+        return (window, FocusInterval(windowID: windowID, app: app, start: now))
     }
 
     /// `target` is now the window in focus on its desktop. Accessibility lists only the windows of the desktop

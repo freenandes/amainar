@@ -25,8 +25,8 @@ struct HistoryRetentionTests {
         #expect(try await !store.hasEntries())
 
         func interval(endingAt end: TimeInterval) -> FocusInterval {
-            FocusInterval(windowID: UUID(), bundleID: "com.example", appName: "Example", pid: 1, title: "T",
-                          document: nil, start: Date(timeIntervalSince1970: end - 10), end: Date(timeIntervalSince1970: end))
+            FocusInterval(windowID: UUID(), bundleID: "com.example", start: Date(timeIntervalSince1970: end - 10),
+                          end: Date(timeIntervalSince1970: end))
         }
         let old = interval(endingAt: 1_000)
         let recent = interval(endingAt: 5_000)

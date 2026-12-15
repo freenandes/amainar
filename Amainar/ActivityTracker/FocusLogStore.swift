@@ -66,6 +66,12 @@ actor FocusLogStore {
         try removeEntries { $0.end < date }
     }
 
+    /// Rewrites every entry as `FocusInterval` encodes it now, which drops fields older versions stored.
+    func rewrite() throws {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        try write(readAll())
+    }
+
     /// Whether the log has at least one entry.
     func hasEntries() throws -> Bool {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return false }
@@ -76,8 +82,12 @@ actor FocusLogStore {
         let all = try readAll()
         let kept = all.filter { !shouldRemove($0) }
         guard kept.count != all.count else { return }
+        try write(kept)
+    }
+
+    private func write(_ intervals: [FocusInterval]) throws {
         var data = Data()
-        for interval in kept {
+        for interval in intervals {
             data.append(try Self.encoder.encode(interval))
             data.append(0x0A)
         }

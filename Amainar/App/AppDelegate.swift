@@ -50,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         tracker.start()
+        Task { await tracker.history.removeOldFields() }
         startHistoryRetention()
         catalog.startLearningWindows()
         overlay.onDismiss = { [weak self] in

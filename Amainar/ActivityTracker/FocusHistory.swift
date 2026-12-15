@@ -38,6 +38,19 @@ final class FocusHistory {
         await updateLog("remove old history") { try await $0.removeEntries(endedBefore: date) }
     }
 
+    /// Logs written before Amainar 0.1 also kept window titles, file paths, app names and process IDs: they're
+    /// rewritten once without them.
+    func removeOldFields(defaults: UserDefaults = .standard) async {
+        let key = "focusLogKeepsOnlyFocusTime"
+        guard !defaults.bool(forKey: key) else { return }
+        do {
+            try await store.rewrite()
+            defaults.set(true, forKey: key)
+        } catch {
+            Log.tracker.error("could not rewrite the focus log: \(error.localizedDescription, privacy: .private)")
+        }
+    }
+
     /// Whether any focus period has been recorded (and kept).
     func hasEntries() async -> Bool {
         if !intervals.isEmpty { return true }
