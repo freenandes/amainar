@@ -7,7 +7,6 @@ import Carbon.HIToolbox
 @MainActor
 enum SecureInput {
     struct Holder {
-        let pid: pid_t?
         let name: String
         var isLoginWindow: Bool { name.lowercased() == "loginwindow" }
     }
@@ -19,7 +18,7 @@ enum SecureInput {
         let name = pid.flatMap { NSRunningApplication(processIdentifier: $0)?.localizedName }
             ?? pid.flatMap(processName)
             ?? "another app"
-        return Holder(pid: pid, name: name)
+        return Holder(name: name)
     }
 
     static func explanation(for holder: Holder) -> String {

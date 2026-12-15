@@ -24,12 +24,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             button.image = image
             button.toolTip = "Amainar — click to pause, right-click for options"
             button.target = self
-            button.action = #selector(buttonClicked(_:))
+            button.action = #selector(buttonClicked)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
     }
 
-    @objc private func buttonClicked(_ sender: NSStatusBarButton) {
+    @objc private func buttonClicked() {
         let event = NSApp.currentEvent
         let wantsMenu = event?.type == .rightMouseUp
             || event?.modifierFlags.contains(.control) == true
