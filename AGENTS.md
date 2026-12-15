@@ -14,7 +14,7 @@ A small, simple codebase is a feature. README.md covers what the app does, build
 - Planned work lives in the [Amainar roadmap](https://github.com/users/freenandes/projects/2/views/1) as issues with a milestone, never in docs. Build only the current milestone.
 - Nothing leaves the Mac: no network access unless the user decides otherwise.
 - No private APIs (e.g. `_AXUIElementGetWindow`): match AX windows to `SCWindow`s by pid, frame, title and on-screen state.
-- No keyboard event tap: the shortcut is a Carbon hotkey via KeyboardShortcuts. Never depend on tools like Karabiner.
+- No keyboard event tap: the shortcut is a Carbon hotkey (`GlobalShortcut`). Never depend on tools like Karabiner.
 - Never log keystrokes, window titles or screen content. Log through `Log` at `.notice` (`.info` is dropped within minutes).
 - Never persist thumbnails or recognized screen text.
 - Default exclusions: only macOS apps that show secrets (Keychain Access, Passwords) and Amainar. Never add third-party apps.
@@ -26,7 +26,7 @@ A small, simple codebase is a feature. README.md covers what the app does, build
 ## Code
 
 - Plain SwiftUI views and a few `@Observable` models; AppKit only where SwiftUI can't (panel, menu bar, windows).
-- Native macOS components first. No new packages: KeyboardShortcuts, pinned to 2.4.0, is the only one.
+- Native macOS components first. No packages: Apple's frameworks only.
 - No protocol without two real conformers today. No single-use helpers, no comments that restate the code.
 - Before adding code, look for existing code that does the same thing and reuse it. Make the smallest diff that solves the problem; deleting code is a valid solution. No new docs files.
 - Put pure logic in `Core/` and unit-test it.

@@ -1,5 +1,4 @@
 import AppKit
-import KeyboardShortcuts
 import Testing
 @testable import Amainar
 
@@ -8,8 +7,8 @@ struct ShortcutRulesTests {
 
     @Test func acceptsTwoOrMoreOfCommandControlOption() {
         #expect(ShortcutRules.evaluate(keyCode: p, modifiers: [.control, .option, .command]) == .accept(.amainarDefault))
-        #expect(ShortcutRules.evaluate(keyCode: k, modifiers: [.command, .option, .shift]) == .accept(.init(.k, modifiers: [.command, .option, .shift])))
-        #expect(ShortcutRules.evaluate(keyCode: p, modifiers: [.option, .command]) == .accept(.init(.p, modifiers: [.option, .command])))
+        #expect(ShortcutRules.evaluate(keyCode: k, modifiers: [.command, .option, .shift]) == .accept(HotKey(k, [.command, .option, .shift])))
+        #expect(ShortcutRules.evaluate(keyCode: p, modifiers: [.option, .command]) == .accept(HotKey(p, [.option, .command])))
     }
 
     @Test func ignoresCapsLockAndFn() {
@@ -18,12 +17,12 @@ struct ShortcutRulesTests {
 
     @Test func escapeCancelsUnlessItHasModifiers() {
         #expect(ShortcutRules.evaluate(keyCode: escape, modifiers: []) == .cancel)
-        #expect(ShortcutRules.evaluate(keyCode: escape, modifiers: [.control, .option]) == .accept(.init(.escape, modifiers: [.control, .option])))
+        #expect(ShortcutRules.evaluate(keyCode: escape, modifiers: [.control, .option]) == .accept(HotKey(escape, [.control, .option])))
     }
 
     /// Delete no longer removes the shortcut while recording: Remove is the one way.
     @Test func deleteIsAnOrdinaryKey() {
-        #expect(ShortcutRules.evaluate(keyCode: delete, modifiers: []) == .blocked(.init(.delete), .needsModifiers))
+        #expect(ShortcutRules.evaluate(keyCode: delete, modifiers: []) == .blocked(HotKey(delete), .needsModifiers))
     }
 
     @Test func applesStandardShortcutsAreBlockedWithTheirMeaning() {
@@ -45,20 +44,20 @@ struct ShortcutRulesTests {
     }
 
     @Test func shortcutsMacOSReportsAreBlocked() {
-        let system: Set<HotKey> = [HotKey(.init(.k, modifiers: [.control, .option]))]
-        #expect(ShortcutRules.evaluate(keyCode: k, modifiers: [.control, .option], systemShortcuts: system) == .blocked(.init(.k, modifiers: [.control, .option]), .system))
+        let system: Set<HotKey> = [HotKey(k, [.control, .option])]
+        #expect(ShortcutRules.evaluate(keyCode: k, modifiers: [.control, .option], systemShortcuts: system) == .blocked(HotKey(k, [.control, .option]), .system))
     }
 
     @Test func plainKeysOptionAloneAndOneModifierAreBlocked() {
-        #expect(ShortcutRules.evaluate(keyCode: p, modifiers: []) == .blocked(.init(.p), .needsModifiers))
-        #expect(ShortcutRules.evaluate(keyCode: p, modifiers: [.shift]) == .blocked(.init(.p, modifiers: [.shift]), .needsModifiers))
-        #expect(ShortcutRules.evaluate(keyCode: p, modifiers: [.option]) == .blocked(.init(.p, modifiers: [.option]), .typesCharacter))
-        #expect(ShortcutRules.evaluate(keyCode: k, modifiers: [.control]) == .blocked(.init(.k, modifiers: [.control]), .oneModifier))
-        #expect(ShortcutRules.evaluate(keyCode: k, modifiers: [.command, .shift]) == .blocked(.init(.k, modifiers: [.command, .shift]), .oneModifier))
+        #expect(ShortcutRules.evaluate(keyCode: p, modifiers: []) == .blocked(HotKey(p), .needsModifiers))
+        #expect(ShortcutRules.evaluate(keyCode: p, modifiers: [.shift]) == .blocked(HotKey(p, [.shift]), .needsModifiers))
+        #expect(ShortcutRules.evaluate(keyCode: p, modifiers: [.option]) == .blocked(HotKey(p, [.option]), .typesCharacter))
+        #expect(ShortcutRules.evaluate(keyCode: k, modifiers: [.control]) == .blocked(HotKey(k, [.control]), .oneModifier))
+        #expect(ShortcutRules.evaluate(keyCode: k, modifiers: [.command, .shift]) == .blocked(HotKey(k, [.command, .shift]), .oneModifier))
     }
 
     @Test func functionKeysWorkAlone() {
-        #expect(ShortcutRules.evaluate(keyCode: f5, modifiers: []) == .accept(.init(.f5)))
+        #expect(ShortcutRules.evaluate(keyCode: f5, modifiers: []) == .accept(HotKey(f5)))
     }
 
     @Test func theDefaultPassesTheRules() {
@@ -66,29 +65,23 @@ struct ShortcutRulesTests {
     }
 }
 
-private extension KeyboardShortcuts.Name {
-    static let modelTest = Self("shortcutModelTest")
-}
-
 @MainActor
 @Suite(.serialized)
 struct ShortcutModelTests {
-    private let name = KeyboardShortcuts.Name.modelTest
+    private let suite = "ShortcutModelTests"
     private let p = 35, k = 40, escape = 53
 
     private func withModel(
-        initial: KeyboardShortcuts.Shortcut? = .amainarDefault,
+        initial: HotKey? = .amainarDefault,
         system: Set<HotKey> = [],
         conflict: MenuConflict? = nil,
         _ body: (ShortcutModel) async throws -> Void
     ) async rethrows {
-        KeyboardShortcuts.setShortcut(initial, for: name)
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        GlobalShortcut.set(initial, in: defaults)
         announced = []
-        defer {
-            KeyboardShortcuts.setShortcut(nil, for: name)
-            UserDefaults.standard.removeObject(forKey: "KeyboardShortcuts_\(name.rawValue)")
-        }
-        let model = ShortcutModel(name: name)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = ShortcutModel(defaults: defaults)
         model.systemShortcuts = { system }
         model.findMenuConflict = { _ in conflict }
         model.beep = {}
@@ -104,7 +97,7 @@ struct ShortcutModelTests {
     }
     private static var announcements: [String] = []
 
-    private var stored: KeyboardShortcuts.Shortcut? { KeyboardShortcuts.getShortcut(for: name) }
+    private var stored: HotKey? { UserDefaults(suiteName: suite).flatMap { GlobalShortcut.current(in: $0) } }
 
     @Test func commandPIsBlockedAndEscKeepsTheDefault() async {
         await withModel { model in
@@ -151,7 +144,7 @@ struct ShortcutModelTests {
     }
 
     @Test func escRestoresThePreviousShortcut() async {
-        let previous = KeyboardShortcuts.Shortcut(.k, modifiers: [.control, .option, .command])
+        let previous = HotKey(k, [.control, .option, .command])
         await withModel(initial: previous) { model in
             model.startRecording()
             model.handle(keyCode: escape, modifiers: [])
@@ -165,7 +158,7 @@ struct ShortcutModelTests {
             model.startRecording()
             model.handle(keyCode: p, modifiers: [.option, .command])
             #expect(!model.isRecording)
-            #expect(stored == .init(.p, modifiers: [.option, .command]))
+            #expect(stored == HotKey(p, [.option, .command]))
             try await waitFor { model.notice != nil }
             #expect(model.notice == .warning("Finder also uses ⌥⌘P. Amainar will use it instead, so it will stop working in Finder."))
             #expect(announced == ["Finder also uses ⌥⌘P. Amainar will use it instead, so it will stop working in Finder."])
@@ -203,7 +196,7 @@ struct ShortcutModelTests {
     }
 
     @Test func useDefaultFollowsTheRules() async {
-        await withModel(initial: nil, system: [HotKey(.amainarDefault)]) { model in
+        await withModel(initial: nil, system: [.amainarDefault]) { model in
             model.useDefault()
             #expect(model.isRecording)
             #expect(model.notice == .error("⌃⌥⌘P is a macOS shortcut. Try another, or press Esc to cancel."))
@@ -233,7 +226,7 @@ struct ShortcutModelTests {
             ))
             NSApp.postEvent(event, atStart: false)
             try await waitFor { !model.isRecording }
-            #expect(stored == .init(.k, modifiers: [.control, .option, .command]))
+            #expect(stored == HotKey(k, [.control, .option, .command]))
         }
     }
 

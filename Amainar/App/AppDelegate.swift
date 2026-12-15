@@ -1,5 +1,4 @@
 import AppKit
-import KeyboardShortcuts
 
 @main
 @MainActor
@@ -67,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             permissions: { [weak self] in self?.onboarding.show() }
         ))
         ShortcutMigration.run()
-        KeyboardShortcuts.onKeyDown(for: .togglePause) { [weak self] in self?.togglePause(because: "shortcut pressed") }
+        GlobalShortcut.start { [weak self] in self?.togglePause(because: "shortcut pressed") }
         ShortcutLog.start()
 
         if let setup = SetupWindow.atLaunch(hasAccessibility: Permissions.hasAccessibility, hasCompletedSetup: settings.hasCompletedOnboarding) {
@@ -121,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.session = session
         overlay.show(OverlayView(
             model: session.model,
-            shortcut: KeyboardShortcuts.getShortcut(for: .togglePause)?.description,
+            shortcut: GlobalShortcut.current()?.description,
             onSelect: { [weak self] id in self?.returnTo(id) },
             onHide: { [weak session] id in session?.hideWindow(id) },
             onExcludeApp: { [weak session] id in session?.excludeApp(ofWindow: id) },

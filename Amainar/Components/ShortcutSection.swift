@@ -1,11 +1,10 @@
 import AppKit
-import KeyboardShortcuts
 import SwiftUI
 
 /// The keyboard shortcut component's state, shared by Settings and onboarding.
 ///
 /// Keys are read only while recording, and only inside Amainar's own windows (a local event monitor;
-/// no event tap). The shortcut stored in KeyboardShortcuts changes only when one is accepted, so Esc
+/// no event tap). The stored shortcut changes only when one is accepted, so Esc
 /// always keeps the previous one exactly.
 @MainActor
 @Observable
@@ -23,15 +22,14 @@ final class ShortcutModel {
         }
     }
 
-    /// Posted by KeyboardShortcuts whenever a stored shortcut changes.
-    static let shortcutDidChange = Notification.Name("KeyboardShortcuts_shortcutByNameDidChange")
     /// The recording view went out of sight without leaving its window (a Settings pane switch): the recording
     /// is cancelled, as on Esc.
     static let stopRecording = Notification.Name("AmainarStopShortcutRecording")
 
-    let name: KeyboardShortcuts.Name
-    let defaultShortcut: KeyboardShortcuts.Shortcut
-    private(set) var shortcut: KeyboardShortcuts.Shortcut?
+    /// Where the shortcut is stored: tests use their own suite.
+    let defaults: UserDefaults
+    let defaultShortcut = HotKey.amainarDefault
+    private(set) var shortcut: HotKey?
     private(set) var isRecording = false
     /// Modifiers held right now while recording, so you can see it's listening.
     private(set) var pressedModifiers: NSEvent.ModifierFlags = []
@@ -40,7 +38,7 @@ final class ShortcutModel {
     /// Shortcuts macOS reports as its own, read when recording starts.
     @ObservationIgnored var systemShortcuts: () -> Set<HotKey> = SystemShortcuts.current
     /// A running app with the same shortcut in its menus.
-    @ObservationIgnored var findMenuConflict: @MainActor (KeyboardShortcuts.Shortcut) async -> MenuConflict? = MenuConflicts.find
+    @ObservationIgnored var findMenuConflict: @MainActor (HotKey) async -> MenuConflict? = MenuConflicts.find
     /// Feedback when keys are refused, and VoiceOver announcements. Tests turn both off.
     @ObservationIgnored var beep: () -> Void = { NSSound.beep() }
     @ObservationIgnored var announce: (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
@@ -49,10 +47,9 @@ final class ShortcutModel {
     @ObservationIgnored private var stopObserver: NSObjectProtocol?
     @ObservationIgnored private var conflictTask: Task<Void, Never>?
 
-    init(name: KeyboardShortcuts.Name = .togglePause, defaultShortcut: KeyboardShortcuts.Shortcut = .amainarDefault) {
-        self.name = name
-        self.defaultShortcut = defaultShortcut
-        shortcut = KeyboardShortcuts.getShortcut(for: name)
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        shortcut = GlobalShortcut.current(in: defaults)
     }
 
     func startRecording() {
@@ -63,7 +60,7 @@ final class ShortcutModel {
         pressedModifiers = []
         isRecording = true
         // Otherwise pressing the current shortcut would open Amainar instead of being recorded.
-        KeyboardShortcuts.disable(name)
+        GlobalShortcut.pause(true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
             let isKeyDown = event.type == .keyDown
             let keyCode = Int(event.keyCode)
@@ -107,7 +104,7 @@ final class ShortcutModel {
         guard !isRecording else { return }
         conflictTask?.cancel()
         notice = nil
-        KeyboardShortcuts.setShortcut(nil, for: name)
+        GlobalShortcut.set(nil, in: defaults)
         refresh()
     }
 
@@ -127,7 +124,7 @@ final class ShortcutModel {
 
     /// The stored shortcut changed (here, or in the other window).
     func refresh() {
-        let stored = KeyboardShortcuts.getShortcut(for: name)
+        let stored = GlobalShortcut.current(in: defaults)
         if stored != shortcut {
             shortcut = stored
             if !isRecording { notice = nil }
@@ -145,10 +142,10 @@ final class ShortcutModel {
         pressedModifiers = modifiers.intersection([.command, .control, .option, .shift])
     }
 
-    private func accept(_ new: KeyboardShortcuts.Shortcut) {
+    private func accept(_ new: HotKey) {
         stopRecording()
         notice = nil
-        KeyboardShortcuts.setShortcut(new, for: name)
+        GlobalShortcut.set(new, in: defaults)
         refresh()
         conflictTask = Task { [weak self, findMenuConflict] in
             let conflict = await findMenuConflict(new)
@@ -159,7 +156,7 @@ final class ShortcutModel {
         }
     }
 
-    private func block(_ rejected: KeyboardShortcuts.Shortcut, _ reason: ShortcutBlock) {
+    private func block(_ rejected: HotKey, _ reason: ShortcutBlock) {
         beep()
         let keys = rejected.description
         let why = switch reason {
@@ -187,7 +184,7 @@ final class ShortcutModel {
         monitor = nil
         if let stopObserver { NotificationCenter.default.removeObserver(stopObserver) }
         stopObserver = nil
-        KeyboardShortcuts.enable(name)
+        GlobalShortcut.pause(false)
         Log.hotkey.notice("shortcut recording stopped")
     }
 }
@@ -206,7 +203,7 @@ struct ShortcutRows: View {
         .onDisappear { model.cancelRecording() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in model.cancelRecording() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in model.cancelRecording() }
-        .onReceive(NotificationCenter.default.publisher(for: ShortcutModel.shortcutDidChange)) { _ in model.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: GlobalShortcut.didChange)) { _ in model.refresh() }
     }
 
     @ViewBuilder

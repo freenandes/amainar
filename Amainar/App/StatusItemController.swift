@@ -1,5 +1,4 @@
 import AppKit
-import KeyboardShortcuts
 
 /// Menu bar icon. Left-click pauses; right-click (or ⌃/⌥-click) shows the menu.
 @MainActor
@@ -68,7 +67,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         let pause = NSMenuItem(title: "Pause", action: #selector(pauseItem), keyEquivalent: "")
         pause.target = self
-        pause.setShortcut(for: .togglePause)
+        if let shortcut = GlobalShortcut.current() {
+            pause.keyEquivalent = ShortcutText.keyEquivalent(shortcut)
+            pause.keyEquivalentModifierMask = shortcut.modifierFlags
+            // Already the character the current keyboard layout types.
+            pause.allowsAutomaticKeyEquivalentLocalization = false
+        }
         menu.addItem(pause)
 
         menu.addItem(.separator())

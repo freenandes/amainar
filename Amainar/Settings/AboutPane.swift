@@ -1,10 +1,8 @@
 import AppKit
-import KeyboardShortcuts
 import SwiftUI
 
 /// What Amainar is, how to use it, and where to report a bug or help.
 struct AboutPane: View {
-    @State private var shortcut = KeyboardShortcuts.getShortcut(for: .togglePause)
 
     /// "0.1.0 (1)", as macOS's own About windows show it.
     private static let version: String = {
@@ -36,9 +34,6 @@ struct AboutPane: View {
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 20)
         }
-        .onReceive(NotificationCenter.default.publisher(for: ShortcutModel.shortcutDidChange)) { _ in
-            shortcut = KeyboardShortcuts.getShortcut(for: .togglePause)
-        }
     }
 
     private var header: some View {
@@ -63,7 +58,7 @@ struct AboutPane: View {
 
     /// Names the real shortcut, live; without one, the menu bar icon.
     private var openCaption: String {
-        shortcut.map { Copy.About.openCaption(shortcut: $0.description) } ?? Copy.Shortcut.noneCaption
+        GlobalShortcut.current().map { Copy.About.openCaption(shortcut: $0.description) } ?? Copy.Shortcut.noneCaption
     }
 }
 
