@@ -78,6 +78,12 @@ struct SettingsWindowTests {
             // Privacy has more in it than General.
             #expect(window.frame.height > general + 100 || window.frame.height == visible.height)
             Self.snapshot(window, "settings-privacy")
+
+            controller.show(pane: .about)
+            try await Task.sleep(for: .milliseconds(600))
+            #expect(window.toolbar?.selectedItemIdentifier?.rawValue == "about")
+            #expect(visible.contains(window.frame))
+            Self.snapshot(window, "settings-about")
         }
     }
 

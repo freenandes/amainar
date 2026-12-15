@@ -31,7 +31,7 @@ Screen Recording takes effect after Amainar restarts; the setup window has a **R
 
 - **Left-click** the menu bar icon to open the view. **Right-click** (or Control-click) it for the context menu.
 - **Without Accessibility**, the shortcut, the menu bar icon and opening Amainar again (from Finder or Spotlight) show where to turn it on: the setup window until you've finished setup, and in **Settings › Privacy** after. With Accessibility on, opening Amainar again shows no permission prompts.
-- **Settings** opens from that top bar icon menu or from the **Settings** button in the view. **General**: open at login, thumbnails on or off, the keyboard shortcut. **Privacy**: permissions, the "Never recorded" list, the **Delete History…** and how long history is kept.
+- **Settings** opens from that top bar icon menu or from the **Settings** button in the view. **General**: open at login, thumbnails on or off, the keyboard shortcut. **Privacy**: permissions, the "Never recorded" list, the **Delete History…** and how long history is kept. **About**: the version, how to use Amainar, and links to report a bug or contribute.
 - **Changing the shortcut:** click it and press the new keys; Esc keeps the old one. Apple's standard shortcuts (⌘P, ⌘C, ⌘Space…) and the ones macOS reports as its own are refused. A shortcut that a running app shows in its menus is saved with a warning naming the app, since Amainar's global shortcut wins over it. Apps that aren't running and other utilities' global shortcuts can't be detected.
 - macOS shows its screen-recording indicator briefly whenever Amainar captures thumbnails. That happens only when you open the view, never in the background. Turn thumbnails off in Settings to avoid it entirely.
 

@@ -1,4 +1,3 @@
-import AppKit
 import KeyboardShortcuts
 import SwiftUI
 
@@ -27,7 +26,7 @@ struct OnboardingView: View {
             .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 16) {
-                Label(Copy.Onboarding.nothingLeaves, systemImage: "lock.shield")
+                Label(Copy.nothingLeaves, systemImage: "lock.shield")
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button(Copy.Onboarding.done, action: onDone)
@@ -43,19 +42,9 @@ struct OnboardingView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 20) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .frame(width: 64, height: 64)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Copy.Onboarding.title)
-                    .font(.largeTitle.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text(intro)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
+        AppHeader(title: Copy.Onboarding.title) {
+            Text(intro)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 30)
         .padding(.top, 20)

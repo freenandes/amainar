@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// "Amainar Settings": a standard settings toolbar with General and Privacy.
+/// "Amainar Settings": a standard settings toolbar with General, Privacy and About.
 ///
 /// The title stays "Amainar Settings" whatever the pane: Amainar has no Dock icon and no menu bar menus, so a
 /// window called "General" wouldn't say whose it is. The window takes the active pane's height, never more
@@ -113,7 +113,7 @@ final class SettingsWindowController {
         return height
     }
 
-    /// Shows `pane` and fits the window to it. The other pane stays built but hidden: no clicks, keys or
+    /// Shows `pane` and fits the window to it. The other panes stay built but hidden: no clicks, keys or
     /// VoiceOver reach it, and a shortcut being recorded there is cancelled.
     private func showPane(_ pane: SettingsPane, animate: Bool) {
         guard let window, let host = hosts[pane] else { return }
