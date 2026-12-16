@@ -1,31 +1,65 @@
 import AppKit
 
-/// Menu bar icon. Left-click pauses; right-click (or ⌃/⌥-click) shows the menu.
+/// Menu bar icon. Left-click shows open windows; right-click (or ⌃/⌥-click) shows the menu. While Accessibility is
+/// missing, a dot on the icon, its tooltip and a menu item say so, and follow the permission as it changes.
 @MainActor
 final class StatusItemController: NSObject, NSMenuDelegate {
     struct Actions {
         var pause: () -> Void
         var settings: () -> Void
-        var permissions: () -> Void
     }
 
     private let statusItem: NSStatusItem
     private let actions: Actions
+    private let icon = NSImage(named: "MenuBarIcon")
+    private lazy var iconNeedingAccessibility = icon.map { Self.withDot($0) }
+    /// Accessibility Needed… while the menu is open.
+    private weak var accessibilityItem: NSMenuItem?
 
     init(actions: Actions) {
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         self.actions = actions
         super.init()
 
+        icon?.accessibilityDescription = Copy.MenuBar.name
+        iconNeedingAccessibility?.accessibilityDescription = Copy.MenuBar.nameNeedingAccessibility
         if let button = statusItem.button {
-            let image = NSImage(named: "MenuBarIcon")
-            image?.accessibilityDescription = "Amainar"
-            button.image = image
-            button.toolTip = "Amainar — click to pause, right-click for options"
             button.target = self
             button.action = #selector(buttonClicked)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
+        observeAccessibility()
+    }
+
+    private func observeAccessibility() {
+        withObservationTracking {
+            let missing = PermissionStatus.shared.accessibility != .allowed
+            statusItem.button?.image = missing ? iconNeedingAccessibility : icon
+            statusItem.button?.toolTip = missing ? Copy.MenuBar.tooltipNeedingAccessibility : Copy.MenuBar.tooltip
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeAccessibility() }
+        }
+    }
+
+    /// The icon with a dot at its top right, set apart by a thin transparent ring so it reads at menu bar size.
+    /// Still a template image: monochrome, like every other menu bar icon.
+    private static func withDot(_ icon: NSImage) -> NSImage {
+        let image = NSImage(size: icon.size, flipped: false) { rect in
+            let diameter = rect.width / 3
+            let dot = NSRect(x: rect.maxX - diameter, y: rect.maxY - diameter, width: diameter, height: diameter)
+            let outsideRing = NSBezierPath(rect: rect)
+            outsideRing.appendOval(in: dot.insetBy(dx: -rect.width / 12, dy: -rect.width / 12))
+            outsideRing.windingRule = .evenOdd
+            NSGraphicsContext.saveGraphicsState()
+            outsideRing.addClip()
+            icon.draw(in: rect)
+            NSGraphicsContext.restoreGraphicsState()
+            NSColor.black.setFill()
+            NSBezierPath(ovalIn: dot).fill()
+            return true
+        }
+        image.isTemplate = true
+        return image
     }
 
     @objc private func buttonClicked() {
@@ -54,40 +88,62 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
     }
 
+    /// The warning is yellow, as in System Settings, but takes the title's color while highlighted: the highlight
+    /// is the accent color, which may be yellow too.
+    func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
+        guard let accessibilityItem, #available(macOS 26, *) else { return }
+        accessibilityItem.image = Self.warning(colored: accessibilityItem !== item)
+    }
+
+    private static func warning(colored: Bool) -> NSImage? {
+        let image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)
+        return colored ? image?.withSymbolConfiguration(.init(paletteColors: [.systemYellow])) : image
+    }
+
+    /// Built each time it opens, so it shows the shortcut and the permission as they are now.
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
 
         if let holder = SecureInput.currentHolder() {
-            let warning = NSMenuItem(title: "Shortcut may be blocked by \(holder.name)…", action: #selector(secureInputItem), keyEquivalent: "")
-            warning.target = self
-            warning.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
-            menu.addItem(warning)
+            menu.addItem(item("Shortcut may be blocked by \(holder.name)…", #selector(secureInputItem), symbol: "exclamationmark.triangle"))
             menu.addItem(.separator())
         }
 
-        let pause = NSMenuItem(title: "Pause", action: #selector(pauseItem), keyEquivalent: "")
-        pause.target = self
+        let showOpenWindows = item(Copy.MenuBar.showOpenWindows, #selector(pauseItem), symbol: "rectangle.grid.3x3")
         if let shortcut = GlobalShortcut.current() {
-            pause.keyEquivalent = ShortcutText.keyEquivalent(shortcut)
-            pause.keyEquivalentModifierMask = shortcut.modifierFlags
+            showOpenWindows.keyEquivalent = ShortcutText.keyEquivalent(shortcut)
+            showOpenWindows.keyEquivalentModifierMask = shortcut.modifierFlags
             // Already the character the current keyboard layout types.
-            pause.allowsAutomaticKeyEquivalentLocalization = false
+            showOpenWindows.allowsAutomaticKeyEquivalentLocalization = false
         }
-        menu.addItem(pause)
+        menu.addItem(showOpenWindows)
 
         menu.addItem(.separator())
 
-        let settings = NSMenuItem(title: "Settings…", action: #selector(settingsItem), keyEquivalent: ",")
-        settings.target = self
-        menu.addItem(settings)
-
-        let permissions = NSMenuItem(title: "Permissions…", action: #selector(permissionsItem), keyEquivalent: "")
-        permissions.target = self
-        menu.addItem(permissions)
+        PermissionStatus.shared.refreshAccessibility()
+        if PermissionStatus.shared.accessibility != .allowed {
+            // Without Accessibility, showing open windows sets Amainar up instead.
+            let accessibility = item(Copy.MenuBar.accessibilityNeeded, #selector(pauseItem))
+            if #available(macOS 26, *) { accessibility.image = Self.warning(colored: true) }
+            accessibilityItem = accessibility
+            menu.addItem(accessibility)
+        }
+        menu.addItem(item(Copy.MenuBar.settings, #selector(settingsItem), symbol: "gear", key: ","))
 
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit Amainar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: Copy.MenuBar.quit, action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         return menu
+    }
+
+    private func item(_ title: String, _ action: Selector, symbol: String? = nil, key: String = "") -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.target = self
+        // Before macOS 26, menus don't line up the titles of items without an image with those that have one.
+        // From macOS 27 AppKit decides whether to show them, as in system menus: typically not.
+        if #available(macOS 26, *), let symbol {
+            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        }
+        return item
     }
 
     @objc private func pauseItem() { actions.pause() }
@@ -101,5 +157,4 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         Foreground.runModal(alert)
     }
     @objc private func settingsItem() { actions.settings() }
-    @objc private func permissionsItem() { actions.permissions() }
 }
