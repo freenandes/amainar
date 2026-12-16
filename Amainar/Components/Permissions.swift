@@ -80,20 +80,44 @@ enum Permissions {
     }
 }
 
-/// Both permissions as they are right now, shared by every window that shows them.
+/// Both permissions as they are right now, shared by every window that shows them and the menu bar icon.
 @MainActor
 @Observable
-final class PermissionStatus {
+final class PermissionStatus: NSObject {
     static let shared = PermissionStatus()
 
     private(set) var accessibility = Permissions.accessibilityState
     private(set) var screenRecording = Permissions.screenRecordingState
 
     func refresh() {
-        let accessibility = Permissions.accessibilityState
+        refreshAccessibility()
         let screenRecording = Permissions.screenRecordingState
-        if accessibility != self.accessibility { self.accessibility = accessibility }
         if screenRecording != self.screenRecording { self.screenRecording = screenRecording }
+    }
+
+    func refreshAccessibility() {
+        let accessibility = Permissions.accessibilityState
+        if accessibility != self.accessibility { self.accessibility = accessibility }
+    }
+
+    /// Keeps Accessibility current while Amainar runs, for the menu bar icon: macOS tells every app when the
+    /// Accessibility list changes, and a light poll catches what that misses.
+    func watchAccessibility() {
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(accessibilityListChanged),
+            name: Notification.Name("com.apple.accessibility.api"), object: nil,
+            suspensionBehavior: .deliverImmediately
+        )
+        let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshAccessibility() }
+        }
+        timer.tolerance = 1
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    @objc private func accessibilityListChanged() {
+        // Posted a moment before `AXIsProcessTrusted` has the new answer.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.refreshAccessibility() }
     }
 }
 

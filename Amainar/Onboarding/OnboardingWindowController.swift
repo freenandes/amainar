@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// The welcome window. Shown at launch until setup is finished, when Amainar is invoked or opened again without
-/// Accessibility before then (after, that opens Settings › Privacy: `SetupWindow`), and from the menu's Permissions… item.
+/// Accessibility before then (after, that opens Settings › Privacy: `SetupWindow`).
 @MainActor
 final class OnboardingWindowController {
     private let settings: SettingsStore

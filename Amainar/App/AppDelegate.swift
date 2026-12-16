@@ -63,9 +63,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = MainMenu.make()
         statusItem = StatusItemController(actions: .init(
             pause: { [weak self] in self?.togglePause(because: "menu bar icon clicked") },
-            settings: { [weak self] in self?.showSettings() },
-            permissions: { [weak self] in self?.onboarding.show() }
+            settings: { [weak self] in self?.showSettings() }
         ))
+        PermissionStatus.shared.watchAccessibility()
         ShortcutMigration.run()
         GlobalShortcut.start { [weak self] in self?.togglePause(because: "shortcut pressed") }
         ShortcutLog.start()
