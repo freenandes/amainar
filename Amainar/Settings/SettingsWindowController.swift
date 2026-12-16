@@ -133,7 +133,9 @@ final class SettingsWindowController {
     // MARK: - Size
 
     private func contentHeightChanged(_ height: CGFloat, of pane: SettingsPane) {
-        guard height > 0, abs(height - (contentHeights[pane] ?? 0)) > 0.5 else { return }
+        // Compared as `fit` sizes the window, rounded up: any change that crosses a whole point (a move to a
+        // display of another scale can make one) would otherwise leave the pane short, with a scroll bar.
+        guard height > 0, height.rounded(.up) != contentHeights[pane]?.rounded(.up) else { return }
         contentHeights[pane] = height
         // Only the pane shown sizes the window. Hidden, `show()` fits it before it appears.
         guard pane == shownPane, let window, window.isVisible else { return }
