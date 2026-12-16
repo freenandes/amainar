@@ -18,8 +18,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         super.init()
 
         if let button = statusItem.button {
-            let image = NSImage(systemSymbolName: "pause.circle", accessibilityDescription: "Amainar")
-            image?.isTemplate = true
+            let image = NSImage(named: "MenuBarIcon")
+            image?.accessibilityDescription = "Amainar"
             button.image = image
             button.toolTip = "Amainar — click to pause, right-click for options"
             button.target = self
