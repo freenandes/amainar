@@ -4,3 +4,4 @@ DerivedData/
 Amainar.xcodeproj/
 *.xcuserstate
 xcuserdata/
+Local.xcconfig

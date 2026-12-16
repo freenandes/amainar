@@ -49,7 +49,11 @@ Nothing is sent anywhere.
 
 Requirements: macOS 14 or later, Xcode 16 or later (Swift 6), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`), and an **Apple Development** signing certificate.
 
-1. Set `DEVELOPMENT_TEAM` in [`project.yml`](project.yml) to your own Apple team ID.
+1. Put your Apple team ID (Xcode › Settings › Accounts, or the `OU` of your Apple Development certificate) in `Local.xcconfig`, which git ignores:
+
+   ```bash
+   echo 'DEVELOPMENT_TEAM = YOURTEAMID' > Local.xcconfig
+   ```
 2. Build:
 
    ```bash
@@ -92,6 +96,7 @@ AmainarTests/        unit tests (Swift Testing), run inside the app
 scripts/            build.sh (build and test), check.sh (budgets and SwiftLint)
 .swiftlint.yml       size, complexity and naming limits; scripts/check.sh runs them
 project.yml          XcodeGen project definition
+Signing.xcconfig     signs with the team in your git-ignored Local.xcconfig
 AGENTS.md            instructions for coding agents
 ```
 
