@@ -1,0 +1,4 @@
+// Signs every build with your own Apple Development team: put your team ID in Local.xcconfig, which git
+// ignores, as `DEVELOPMENT_TEAM = YOURTEAMID`. Always sign with the same identity: with ad-hoc signing
+// macOS forgets the permissions on every build.
+#include? "Local.xcconfig"

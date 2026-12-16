@@ -6,15 +6,16 @@ options:
     macOS: "14.0"
   createIntermediateGroups: true
 
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
+
 settings:
   base:
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_IDENTITY: "Apple Development"
-    # Your Apple Development team ID. Always sign with the same identity:
-    # with ad-hoc signing macOS forgets the permissions on every build.
-    DEVELOPMENT_TEAM: 2D3JQYMR7D
     # Every build, Debug included: without it any process can load its own code into Amainar
     # (DYLD_INSERT_LIBRARIES) and use Amainar's Accessibility and Screen Recording permissions.
     ENABLE_HARDENED_RUNTIME: YES

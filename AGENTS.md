@@ -20,7 +20,7 @@ A small, simple codebase is a feature. README.md covers what the app does, build
 - Default exclusions: only macOS apps that show secrets (Keychain Access, Passwords) and Amainar. Never add third-party apps.
 - Exclusions stay editable and "Delete History…" stays reachable in Settings › Privacy.
 - Don't recognize private browser windows by title: too fragile across browsers and languages.
-- Sign with the identity in `project.yml`, never ad hoc; keep the hardened runtime on and `get-task-allow` out.
+- Sign with the team in the git-ignored `Local.xcconfig`, never ad hoc; keep the hardened runtime on and `get-task-allow` out.
 - Set the Accessibility timeout on the system-wide element (`AX.limitWaitingForHungApps()`), not on an app element.
 
 ## Code
