@@ -1,12 +1,25 @@
 import Foundation
 
-/// The user-facing copy of the settings window, the onboarding window and their shared components,
-/// in one place and ready for a String Catalog. Words for shortcuts reserved by macOS and apps live
+/// The user-facing copy of the menu bar icon, the settings window, the onboarding window and their shared
+/// components, in one place and ready for a String Catalog. Words for shortcuts reserved by macOS and apps live
 /// with that list, in `ReservedShortcuts`.
 enum Copy {
     /// "like ⌃⌥⌘": the modifiers Amainar recommends, also its default shortcut's.
     static let recommendedModifiers = "⌃⌥⌘"
     static let nothingLeaves = String(localized: "Nothing leaves this Mac.")
+
+    /// "Show open windows" names Amainar's main action everywhere: title case in menus, sentence case in rows.
+    enum MenuBar {
+        static let name = "Amainar"
+        /// What VoiceOver says for the icon while it shows the dot.
+        static let nameNeedingAccessibility = String(localized: "Amainar, Accessibility needed")
+        static let tooltip = String(localized: "Amainar — click to show open windows, right-click for options")
+        static let tooltipNeedingAccessibility = String(localized: "Amainar needs Accessibility — click to finish setup")
+        static let showOpenWindows = String(localized: "Show Open Windows")
+        static let accessibilityNeeded = String(localized: "Accessibility Needed…")
+        static let settings = String(localized: "Settings…")
+        static let quit = String(localized: "Quit Amainar")
+    }
 
     enum Settings {
         static let windowTitle = String(localized: "Amainar Settings")
@@ -20,7 +33,7 @@ enum Copy {
         static func version(_ version: String) -> String { String(localized: "Version \(version)") }
         static let summary = String(localized: "Switching apps all day makes it easy to lose the thread. Amainar shows every open window and how long you spent in each, so you can go straight back.")
         static let howTo = String(localized: "How to use it")
-        static let openTitle = String(localized: "Open the view")
+        static let openTitle = String(localized: "Show open windows")
         static func openCaption(shortcut: String) -> String { String(localized: "Press \(shortcut) or click the menu bar icon.") }
         static let backTitle = String(localized: "Go back to a window")
         static let backCaption = String(localized: "Click that window's card to return to your task.")
@@ -47,7 +60,7 @@ enum Copy {
 
     enum Shortcut {
         static let section = String(localized: "Keyboard shortcut")
-        static let title = String(localized: "Open and close Amainar")
+        static let title = String(localized: "Show open windows")
         static let caption = String(localized: "Click to set a new shortcut. Use at least three modifier keys, like \(recommendedModifiers), to avoid clashes with other shortcuts.")
         static let recordingCaption = String(localized: "Press the new keys, or Esc to cancel. Use at least three modifier keys, like \(recommendedModifiers), to avoid clashes with other shortcuts.")
         static let pressKeys = String(localized: "Press keys")
