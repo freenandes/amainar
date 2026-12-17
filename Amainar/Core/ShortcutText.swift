@@ -7,10 +7,10 @@ enum ShortcutText {
     /// "Control-Option-Command-P", Apple's style for spelling out shortcuts.
     static func spelledOut(modifiers: NSEvent.ModifierFlags, key: String) -> String {
         var parts: [String] = []
-        if modifiers.contains(.control) { parts.append("Control") }
-        if modifiers.contains(.option) { parts.append("Option") }
-        if modifiers.contains(.shift) { parts.append("Shift") }
-        if modifiers.contains(.command) { parts.append("Command") }
+        if modifiers.contains(.control) { parts.append(Copy.Shortcut.control) }
+        if modifiers.contains(.option) { parts.append(Copy.Shortcut.option) }
+        if modifiers.contains(.shift) { parts.append(Copy.Shortcut.shift) }
+        if modifiers.contains(.command) { parts.append(Copy.Shortcut.command) }
         parts.append(key)
         return parts.joined(separator: "-")
     }
@@ -55,7 +55,7 @@ enum ShortcutText {
             kVK_Return: ("↩", "\r"),
             kVK_ANSI_KeypadEnter: ("⌤", function(.enter)),
             kVK_Tab: ("⇥", "\t"),
-            kVK_Space: (String(localized: "Space"), " "),
+            kVK_Space: (Copy.Shortcut.space, " "),
             kVK_Delete: ("⌫", function(.backspace)),
             kVK_ForwardDelete: ("⌦", function(.deleteForward)),
             kVK_Escape: ("⎋", "\u{1B}"),

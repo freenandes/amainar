@@ -105,7 +105,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let menu = NSMenu()
 
         if let holder = SecureInput.currentHolder() {
-            menu.addItem(item("Shortcut may be blocked by \(holder.name)…", #selector(secureInputItem), symbol: "exclamationmark.triangle"))
+            menu.addItem(item(Copy.MenuBar.shortcutBlocked(by: holder.name), #selector(secureInputItem), symbol: "exclamationmark.triangle"))
             menu.addItem(.separator())
         }
 
@@ -151,9 +151,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     @objc private func secureInputItem() {
         guard let holder = SecureInput.currentHolder() else { return }
         let alert = NSAlert()
-        alert.messageText = "Secure keyboard input is on"
+        alert.messageText = Copy.SecureInput.title
         alert.informativeText = SecureInput.explanation(for: holder)
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: Copy.SecureInput.ok)
         Foreground.runModal(alert)
     }
     @objc private func settingsItem() { actions.settings() }

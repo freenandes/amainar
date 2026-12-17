@@ -46,6 +46,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.amainar.Amainar
         PRODUCT_NAME: Amainar
         ASSETCATALOG_COMPILER_APPICON_NAME: Amainar
+        # Extract Copy.swift's String(localized:) into Resources/Localizable.xcstrings.
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 
   AmainarTests:
     type: bundle.unit-test

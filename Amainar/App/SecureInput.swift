@@ -17,15 +17,15 @@ enum SecureInput {
         let pid = (session?["kCGSSessionSecureInputPID"] as? NSNumber)?.int32Value
         let name = pid.flatMap { NSRunningApplication(processIdentifier: $0)?.localizedName }
             ?? pid.flatMap(processName)
-            ?? "another app"
+            ?? Copy.SecureInput.anotherApp
         return Holder(name: name)
     }
 
     static func explanation(for holder: Holder) -> String {
         if holder.isLoginWindow {
-            return "macOS left secure keyboard input on after the screen was locked, which can stop global shortcuts like Amainar's from working. Lock your Mac (⌃⌘Q) and unlock it to clear it. Until then, click the menu bar icon."
+            return Copy.SecureInput.heldByLoginWindow
         }
-        return "\(holder.name) has secure keyboard input on (a focused password field, or a setting like Terminal's Secure Keyboard Entry), which can stop global shortcuts from working. Until it's off, click the menu bar icon."
+        return Copy.SecureInput.heldBy(holder.name)
     }
 
     private static func processName(_ pid: pid_t) -> String? {

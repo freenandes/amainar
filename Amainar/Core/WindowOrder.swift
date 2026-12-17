@@ -20,9 +20,9 @@ enum WindowOrder: String, CaseIterable, Identifiable, Sendable {
     /// Completes "18 windows ordered by …".
     var label: String {
         switch self {
-        case .recentlyOpened: "recently opened"
-        case .mostFocus: "with the most focus"
-        case .firstOpened: "first opened"
+        case .recentlyOpened: Copy.Overlay.recentlyOpened
+        case .mostFocus: Copy.Overlay.mostFocus
+        case .firstOpened: Copy.Overlay.firstOpened
         }
     }
 

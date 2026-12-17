@@ -36,15 +36,15 @@ struct WindowCardView: View {
         .animation(.easeOut(duration: 0.12), value: isHovered)
         .onHover { isHovered = $0 }
         .accessibilityLabel(accessibilityText)
-        .accessibilityAction(named: "Hide This Window", onHide)
+        .accessibilityAction(named: Copy.Card.hide, onHide)
         .modifier(ExcludeAppAccessibilityAction(card: card, perform: onExcludeApp))
     }
 
     /// Amainar doesn't recognize private browser windows, so any card can be taken out of the view.
     @ViewBuilder private var actions: some View {
-        Button("Hide This Window", systemImage: "eye.slash", action: onHide)
+        Button(Copy.Card.hide, systemImage: "eye.slash", action: onHide)
         if card.canExcludeApp {
-            Button("Always Exclude \(card.appName)", systemImage: "nosign", action: onExcludeApp)
+            Button(Copy.Card.alwaysExclude(card.appName), systemImage: "nosign", action: onExcludeApp)
         }
     }
 
@@ -62,7 +62,7 @@ struct WindowCardView: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Hide this window or exclude \(card.appName)")
+        .help(Copy.Card.actionsHelp(card.appName))
         .padding(20)
         .opacity(isHovered ? 1 : 0)
         .allowsHitTesting(isHovered)
@@ -140,7 +140,7 @@ struct WindowCardView: View {
 
     /// What VoiceOver reads: the card's text, app first.
     private var accessibilityText: String {
-        [card.appName, card.title, card.documentName, isFaded ? nil : "In focus", CardFormatting.focusSummary(card.focus)]
+        [card.appName, card.title, card.documentName, isFaded ? nil : Copy.Card.inFocus, CardFormatting.focusSummary(card.focus)]
             .compactMap { $0 }
             .joined(separator: ". ")
     }
@@ -152,7 +152,7 @@ private struct ExcludeAppAccessibilityAction: ViewModifier {
 
     func body(content: Content) -> some View {
         if card.canExcludeApp {
-            content.accessibilityAction(named: "Always Exclude \(card.appName)", perform)
+            content.accessibilityAction(named: Copy.Card.alwaysExclude(card.appName), perform)
         } else {
             content
         }
