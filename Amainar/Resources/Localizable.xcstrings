@@ -122,6 +122,9 @@
     "Amainar — click to show open windows, right-click for options" : {
 
     },
+    "Amainar can't see your windows." : {
+
+    },
     "Amainar captures thumbnails only when you open it, so macOS briefly shows its recording indicator. They stay in memory and are never saved. When off, app icons are shown instead." : {
 
     },
@@ -218,9 +221,6 @@
     "Esc to close" : {
 
     },
-    "Every open window is hidden. Choose one from “%@” above to show it again." : {
-
-    },
     "Find" : {
 
     },
@@ -282,6 +282,12 @@
 
     },
     "Incognito windows in Chromium browsers" : {
+
+    },
+    "It needs Accessibility permission to show them here." : {
+
+    },
+    "It needs Screen Recording permission to show them here." : {
 
     },
     "Italic" : {
@@ -359,13 +365,7 @@
     "No history yet." : {
 
     },
-    "No open windows" : {
-
-    },
     "No shortcut set" : {
-
-    },
-    "No windows shown" : {
 
     },
     "Not focused since Amainar started" : {
@@ -374,7 +374,7 @@
     "Nothing leaves this Mac." : {
 
     },
-    "Nothing to show. Open some windows and come back." : {
+    "Nothing open. A clean slate." : {
 
     },
     "OK" : {
@@ -398,6 +398,9 @@
     "Open Setup" : {
 
     },
+    "Open something and it'll show up here next time you pause." : {
+
+    },
     "Open System Settings" : {
 
     },
@@ -408,6 +411,12 @@
 
     },
     "Options" : {
+
+    },
+    "or pick it from “%@” above" : {
+
+    },
+    "or pick some from “%@” above" : {
 
     },
     "Order opened" : {
@@ -518,6 +527,9 @@
     "Shortcut not allowed" : {
 
     },
+    "Show all" : {
+
+    },
     "Show All" : {
 
     },
@@ -612,6 +624,12 @@
 
     },
     "Windows you hid. Choose one to show it again." : {
+
+    },
+    "You've hidden all %lld windows from this view." : {
+
+    },
+    "You've hidden your only window from this view." : {
 
     },
     "Zoom In" : {

@@ -259,17 +259,28 @@ extension Copy {
         static let settingsHelp = String(localized: "Amainar Settings (⌘,)")
         static let sort = String(localized: "Sort:")
         static let sortHelp = String(localized: "How the windows are sorted")
-        static let noOpenWindows = String(localized: "No open windows")
-        static let noWindowsShown = String(localized: "No windows shown")
         static let oneWindow = String(localized: "1 window you were working in.")
         static func windows(_ count: Int) -> String { String(localized: "\(count) windows you were working in.") }
         static let lastUsed = String(localized: "Last used")
         static let mostTimeSpent = String(localized: "Most time spent")
         static let orderOpened = String(localized: "Order opened")
-        static let nothingToShow = String(localized: "Nothing to show. Open some windows and come back.")
+        // Empty states.
+        static let cantSeeWindows = String(localized: "Amainar can't see your windows.")
+        static let needsAccessibility = String(localized: "It needs Accessibility permission to show them here.")
+        static let needsScreenRecording = String(localized: "It needs Screen Recording permission to show them here.")
         static func allHidden(_ count: Int) -> String {
-            String(localized: "Every open window is hidden. Choose one from “\(hidden(count))” above to show it again.")
+            count == 1
+                ? String(localized: "You've hidden your only window from this view.")
+                : String(localized: "You've hidden all \(count) windows from this view.")
         }
+        static let showAllHidden = String(localized: "Show all")
+        static func pickFromHidden(_ count: Int) -> String {
+            count == 1
+                ? String(localized: "or pick it from “\(hidden(count))” above")
+                : String(localized: "or pick some from “\(hidden(count))” above")
+        }
+        static let nothingOpen = String(localized: "Nothing open. A clean slate.")
+        static let nothingOpenDetail = String(localized: "Open something and it'll show up here next time you pause.")
         static func hidden(_ count: Int) -> String {
             count == 1 ? String(localized: "1 hidden window") : String(localized: "\(count) hidden windows")
         }
