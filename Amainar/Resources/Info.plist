@@ -27,6 +27,6 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Amainar asks your browser which windows are incognito, so it never records them. Without access, it shows all of the browser's windows.</string>
+	<string>Amainar only checks which windows are private, so it can skip them. It never reads your tabs or pages, and changes nothing. Without access, private windows will show up too.</string>
 </dict>
 </plist>

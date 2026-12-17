@@ -125,7 +125,7 @@
     "Amainar needs Accessibility — click to finish setup" : {
 
     },
-    "Amainar never records, captures or shows these apps. Adding an app also deletes its history." : {
+    "Amainar never records, captures or shows these apps and windows. Adding an app also deletes its history." : {
 
     },
     "Amainar Settings" : {
@@ -282,6 +282,9 @@
 
     },
     "In focus" : {
+
+    },
+    "Incognito windows in Chromium browsers" : {
 
     },
     "Italic" : {
@@ -600,6 +603,9 @@
 
     },
     "Window" : {
+
+    },
+    "Windows that Chrome, Edge, Brave or another Chromium browser says are incognito. Amainar asks each browser once you allow it in Automation settings. Safari and Firefox don't say: add them as apps to leave all their windows out." : {
 
     },
     "Windows you hid. Choose one to show it again." : {
