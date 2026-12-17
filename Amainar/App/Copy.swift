@@ -134,7 +134,7 @@ enum Copy {
     enum NeverRecorded {
         static let section = String(localized: "Never recorded")
         static let footer = String(localized: "Amainar never records, captures or shows these apps and windows. Adding an app also deletes its history.")
-        static let incognitoWindows = String(localized: "Incognito windows")
+        static let incognitoWindows = String(localized: "Incognito windows in Chromium browsers")
         static let incognitoWindowsHelp = String(localized: "Windows that Chrome, Edge, Brave or another Chromium browser says are incognito. Amainar asks each browser once you allow it in Automation settings. Safari and Firefox don't say: add them as apps to leave all their windows out.")
         static let restoreDefaults = String(localized: "Restore Defaults")
         static let add = String(localized: "Add an app")
