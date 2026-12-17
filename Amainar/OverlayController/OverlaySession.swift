@@ -1,4 +1,5 @@
 @preconcurrency import ScreenCaptureKit
+import SwiftUI
 
 /// One opening of the bird's-eye view: its cards, filled in as ScreenCaptureKit answers, and what each card's
 /// menu and the header's hidden-windows menu do. It ends when the view closes.
@@ -79,7 +80,7 @@ final class OverlaySession {
         let extras = screenCaptureOnly.shown
         if !extras.isEmpty {
             for window in extras { shownWindows[window.id] = window }
-            model.addCards(extras.map { WindowCard(window: $0, focus: nil) })
+            withAnimation(.easeOut(duration: 0.2)) { model.addCards(extras.map { WindowCard(window: $0, focus: nil) }) }
             model.thumbnails.merge(thumbnails.cachedImages(for: extras.map(\.id))) { current, _ in current }
         }
 

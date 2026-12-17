@@ -14,6 +14,7 @@ struct WindowCard: Identifiable {
     let focus: WindowFocus?
     let isMinimized: Bool
     let isOnOtherDesktop: Bool
+    let thumbnailAspectRatio: CGFloat
 
     var canExcludeApp: Bool { !bundleID.isEmpty }
 
@@ -28,6 +29,7 @@ struct WindowCard: Identifiable {
         self.focus = focus
         isMinimized = window.isMinimized
         isOnOtherDesktop = window.isOnOtherDesktop
+        thumbnailAspectRatio = CardFormatting.thumbnailAspectRatio(window.frame.size)
     }
 }
 
