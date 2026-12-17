@@ -47,7 +47,7 @@ Nothing is sent anywhere.
 
 ## Building
 
-Requirements: macOS 14 or later, Xcode 16 or later (Swift 6), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`), and an **Apple Development** signing certificate.
+Requirements: macOS 14 or later, Xcode 16 or later (Swift 6), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`), Xcode's Metal Toolchain for the overlay's sea shader (`xcodebuild -downloadComponent MetalToolchain`), and an **Apple Development** signing certificate.
 
 1. Put your Apple team ID (Xcode › Settings › Accounts, or the `OU` of your Apple Development certificate) in `Local.xcconfig`, which git ignores:
 

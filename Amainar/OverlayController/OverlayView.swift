@@ -48,7 +48,7 @@ struct OverlayView: View {
             }
             .scrollIndicators(.automatic)
         }
-        .background(Color.black.opacity(0.35))
+        .background { SeaBackground() }
         .environment(\.colorScheme, .dark)
     }
 

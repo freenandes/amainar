@@ -53,22 +53,9 @@ final class OverlayController {
     }
 
     private func makeContentView(rootView: some View) -> NSView {
-        let blur = NSVisualEffectView()
-        blur.material = .fullScreenUI
-        blur.blendingMode = .behindWindow
-        blur.state = .active
-        blur.appearance = NSAppearance(named: .darkAqua)
-
         let hosting = FirstMouseHostingView(rootView: rootView.frame(maxWidth: .infinity, maxHeight: .infinity))
-        hosting.translatesAutoresizingMaskIntoConstraints = false
-        blur.addSubview(hosting)
-        NSLayoutConstraint.activate([
-            hosting.leadingAnchor.constraint(equalTo: blur.leadingAnchor),
-            hosting.trailingAnchor.constraint(equalTo: blur.trailingAnchor),
-            hosting.topAnchor.constraint(equalTo: blur.topAnchor),
-            hosting.bottomAnchor.constraint(equalTo: blur.bottomAnchor),
-        ])
-        return blur
+        hosting.appearance = NSAppearance(named: .darkAqua)
+        return hosting
     }
 
     private func installMonitors(for panel: NSPanel) {
