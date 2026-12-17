@@ -83,26 +83,30 @@ struct WindowCardView: View {
 
     /// The window as it looks, at its own proportions, no taller than it is wide.
     /// Without a thumbnail, the app's icon on a 16:10 tile.
-    @ViewBuilder private var thumbnailView: some View {
-        if let thumbnail {
-            Image(decorative: thumbnail, scale: 1)
-                .resizable()
-                .interpolation(.high)
-                .aspectRatio(contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 2))
-                .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(.black.opacity(0.1)))
-                .frame(maxWidth: .infinity)
-                .aspectRatio(max(CGFloat(thumbnail.width) / CGFloat(max(thumbnail.height, 1)), 1), contentMode: .fit)
-        } else {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(.white.opacity(0.05))
-                .overlay {
-                    if let icon = card.appIcon {
-                        Image(nsImage: icon).resizable().frame(width: 56, height: 56).opacity(0.5)
+    /// Sized from the window, so a picture that arrives after the view opens fades in without moving the grid.
+    private var thumbnailView: some View {
+        ZStack {
+            if let thumbnail {
+                Image(decorative: thumbnail, scale: 1)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 2))
+                    .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(.black.opacity(0.1)))
+                    .transition(.opacity)
+            } else {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(.white.opacity(0.05))
+                    .overlay {
+                        if let icon = card.appIcon {
+                            Image(nsImage: icon).resizable().frame(width: 56, height: 56).opacity(0.5)
+                        }
                     }
-                }
-                .aspectRatio(16 / 10, contentMode: .fit)
+            }
         }
+        .frame(maxWidth: .infinity)
+        .aspectRatio(card.thumbnailAspectRatio, contentMode: .fit)
+        .animation(.easeOut(duration: 0.2), value: thumbnail == nil)
     }
 
     /// The app and where the window is, so it's recognizable at a glance, then the title, the file name and the
