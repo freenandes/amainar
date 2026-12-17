@@ -53,6 +53,16 @@ final class OverlayModel {
     /// The window you were last in on each desktop when the view opened (`WindowsInFocus`).
     let windowsInFocus: Set<UUID>
 
+    /// The permissions when the view opened, to tell why it shows no cards.
+    let hasAccessibility: Bool
+    let screenRecording: PermissionState
+
+    /// Nil while there are cards.
+    var emptyState: OverlayEmptyState? {
+        guard cards.isEmpty else { return nil }
+        return .reason(hasAccessibility: hasAccessibility, screenRecording: screenRecording, hiddenCount: hiddenCards.count)
+    }
+
     /// Called after the order changes, to remember the choice.
     @ObservationIgnored var onOrderChange: ((WindowOrder) -> Void)?
 
@@ -62,7 +72,9 @@ final class OverlayModel {
         notice: Notice?,
         hiddenCards: [WindowCard] = [],
         order: WindowOrder = .default,
-        windowsInFocus: Set<UUID> = []
+        windowsInFocus: Set<UUID> = [],
+        hasAccessibility: Bool = true,
+        screenRecording: PermissionState = .allowed
     ) {
         self.cards = cards
         self.thumbnails = thumbnails
@@ -70,6 +82,8 @@ final class OverlayModel {
         self.hiddenCards = hiddenCards
         self.order = order
         self.windowsInFocus = windowsInFocus
+        self.hasAccessibility = hasAccessibility
+        self.screenRecording = screenRecording
         self.cards = sorted(cards)
     }
 

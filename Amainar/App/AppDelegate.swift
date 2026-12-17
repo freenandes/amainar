@@ -138,6 +138,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onOpenSetup: { [weak self] in
                 self?.overlay.dismiss(restoreFocus: false, reason: "open setup")
                 self?.onboarding.show()
+            },
+            onOpenSystemSettings: { [weak self] pane in
+                self?.overlay.dismiss(restoreFocus: false, reason: "open System Settings")
+                Permissions.requestOrOpen(pane)
             }
         ))
     }

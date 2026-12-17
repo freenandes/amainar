@@ -44,10 +44,38 @@ struct OverlayViewTests {
         window.appearance = NSAppearance(named: .darkAqua)
         window.contentView = NSHostingView(rootView: OverlayView(
             model: model, shortcut: "⌃⌥⌘P", onSelect: { _ in }, onHide: { _ in }, onExcludeApp: { _ in },
-            onShowHidden: { _ in }, onShowAllHidden: {}, onDismiss: {}, onOpenSettings: {}, onOpenSetup: {}
+            onShowHidden: { _ in }, onShowAllHidden: {}, onDismiss: {}, onOpenSettings: {}, onOpenSetup: {},
+            onOpenSystemSettings: { _ in }
         ))
         try await Task.sleep(for: .milliseconds(300))
         SettingsWindowTests.snapshot(window, "overlay")
         #expect(window.contentView?.fittingSize.width ?? 0 > 0)
+    }
+
+    /// Renders each empty state over the light and the dark sea into $TMPDIR/AmainarSnapshots/empty-*.png.
+    @Test func rendersTheEmptyStates() async throws {
+        let models = [
+            "permission": OverlayModel(cards: [], thumbnails: [:], notice: .thumbnailsOff, screenRecording: .missing),
+            "hidden": OverlayModel(cards: [], thumbnails: [:], notice: nil, hiddenCards: [card(1, title: "A"), card(2, title: "B")]),
+            "nothing": OverlayModel(cards: [], thumbnails: [:], notice: nil),
+        ]
+        let appearance = NSApp.appearance
+        defer { NSApp.appearance = appearance }
+        for (mode, name) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            NSApp.appearance = NSAppearance(named: name)
+            for (state, model) in models {
+                let window = TestWindows.make(NSRect(x: 0, y: 0, width: 1512, height: 900))
+                defer { window.close() }
+                window.appearance = NSAppearance(named: .darkAqua)
+                window.contentView = NSHostingView(rootView: OverlayView(
+                    model: model, shortcut: "⌃⌥⌘P", onSelect: { _ in }, onHide: { _ in }, onExcludeApp: { _ in },
+                    onShowHidden: { _ in }, onShowAllHidden: {}, onDismiss: {}, onOpenSettings: {}, onOpenSetup: {},
+                    onOpenSystemSettings: { _ in }
+                ))
+                try await Task.sleep(for: .milliseconds(300))
+                SettingsWindowTests.snapshot(window, "empty-\(state)-\(mode)")
+                #expect(model.emptyState != nil)
+            }
+        }
     }
 }
