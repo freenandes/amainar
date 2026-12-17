@@ -42,6 +42,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         tracker.shouldIgnore = isExcluded
         catalog.shouldIgnore = isExcluded
+        let privateWindows = PrivateWindows(registry: registry) { [settings] in settings.excludesPrivateWindows }
+        tracker.privateWindows = privateWindows
+        catalog.privateWindows = privateWindows
         settings.onExcluded = { [weak self] bundleID in
             guard let self else { return }
             // The cache isn't indexed by app; the next view recaptures what it may still show.

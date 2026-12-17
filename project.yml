@@ -35,10 +35,12 @@ targets:
         LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.productivity
+        NSAppleEventsUsageDescription: "Amainar asks your browser which windows are incognito, so it never records them. Without access, it shows all of the browser's windows."
     entitlements:
       path: Amainar/Resources/Amainar.entitlements
       properties:
         com.apple.security.app-sandbox: false
+        com.apple.security.automation.apple-events: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.amainar.Amainar

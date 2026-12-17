@@ -12,10 +12,16 @@ final class SettingsStore {
     private static let inFocusFirstKey = "inFocusFirst"
     private static let retentionKey = "historyRetention"
     private static let settingsPaneKey = "settingsPane"
+    private static let privateWindowsKey = "excludePrivateWindows"
     private static let formerDefaultsRemovedKey = "removedFormerDefaultExclusions"
 
     @ObservationIgnored private let defaults: UserDefaults
     private(set) var exclusions: ExclusionList
+
+    /// "Incognito windows" is in the Never Recorded list (`PrivateWindows`).
+    var excludesPrivateWindows: Bool {
+        didSet { defaults.set(excludesPrivateWindows, forKey: Self.privateWindowsKey) }
+    }
 
     /// Off: Amainar never captures the screen (no recording indicator), cards show the app icon.
     var showThumbnails: Bool {
@@ -55,6 +61,7 @@ final class SettingsStore {
         self.defaults = defaults
         let stored = defaults.stringArray(forKey: Self.exclusionsKey)
         exclusions = ExclusionList(bundleIDs: stored ?? ExclusionList.defaultBundleIDs)
+        excludesPrivateWindows = defaults.object(forKey: Self.privateWindowsKey) as? Bool ?? true
         showThumbnails = defaults.object(forKey: Self.thumbnailsKey) as? Bool ?? true
         windowOrder = defaults.string(forKey: Self.windowOrderKey).flatMap(WindowOrder.init(rawValue:)) ?? .default
         inFocusFirst = defaults.bool(forKey: Self.inFocusFirstKey)
@@ -90,6 +97,7 @@ final class SettingsStore {
     /// Puts back the default exclusions you removed. Apps you added stay excluded: dropping them here would
     /// quietly start recording apps you chose to keep private.
     func restoreDefaults() {
+        if !excludesPrivateWindows { excludesPrivateWindows = true }
         let missing = ExclusionList.defaultBundleIDs.filter { !exclusions.isExcluded(bundleID: $0) }
         guard !missing.isEmpty else { return }
         missing.forEach { exclusions.add($0) }

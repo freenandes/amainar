@@ -19,6 +19,7 @@ final class ActivityTracker {
 
     /// Apps that must not be recorded, or even observed (exclusions).
     var shouldIgnore: (_ bundleID: String?) -> Bool = { _ in false }
+    var privateWindows: PrivateWindows?
 
     let history: FocusHistory
     private let registry: WindowRegistry
@@ -133,9 +134,9 @@ final class ActivityTracker {
         focusObserver.watch(pid: pid, window: window)
 
         guard let window else { return nil }
-        // Windows hidden from their card aren't recorded.
+        // Windows hidden from their card, or private, aren't recorded.
         let windowID = registry.id(for: window, pid: pid)
-        guard !registry.isHidden(windowID) else { return nil }
+        guard !registry.isHidden(windowID), privateWindows?.isPrivate(windowID, pid: pid) != true else { return nil }
 
         return (window, FocusInterval(windowID: windowID, app: app, start: now))
     }
@@ -171,7 +172,8 @@ final class ActivityTracker {
         period.end = max(end, period.start)
         // An app excluded or a window hidden since the period began isn't recorded.
         guard period.duration >= Self.minimumDuration,
-              !shouldIgnore(period.bundleID), !registry.isHidden(period.windowID) else { return }
+              !shouldIgnore(period.bundleID), !registry.isHidden(period.windowID),
+              privateWindows?.isPrivate(period.windowID, pid: period.pid) != true else { return }
         history.record(period)
     }
 

@@ -2,8 +2,8 @@ import Foundation
 
 /// The apps Amainar never records, captures or shows. Pure, so it's unit-tested.
 ///
-/// Private browser windows aren't recognized: matching their titles proved too fragile (each browser words
-/// them differently in each language, and some say nothing). Each card can hide its window or exclude its app.
+/// Private browser windows are recognized only when their browser says so (`PrivateWindows`), never by title:
+/// each browser words them differently in each language, and some say nothing.
 struct ExclusionList: Equatable, Sendable {
     /// Excluded out of the box: only apps that ship with macOS and show secrets. Third-party apps (password
     /// managers, private browsers) are yours to add: Amainar doesn't guess which ones you use.
