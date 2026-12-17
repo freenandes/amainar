@@ -42,6 +42,7 @@ struct CatalogSnapshot {
 final class WindowCatalog {
     /// Apps left alone entirely (exclusions).
     var shouldIgnore: (_ bundleID: String?) -> Bool = { _ in false }
+    var privateWindows: PrivateWindows?
 
     let registry: WindowRegistry
     private static let minimumSize = CGSize(width: 80, height: 60)
@@ -105,6 +106,7 @@ final class WindowCatalog {
             else { continue }
             if let window = catalogWindow(entry.element, id: entry.id, app: app, onOtherDesktop: true) { windows.append(window) }
         }
+        windows.removeAll { privateWindows?.isPrivate($0.id, pid: $0.pid) == true }
         return CatalogSnapshot(
             windows: windows.filter { !registry.isHidden($0.id) },
             hidden: windows.filter { registry.isHidden($0.id) }
@@ -123,7 +125,8 @@ final class WindowCatalog {
                   let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular,
                   let title = window.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
                   window.frame.width >= Self.minimumSize.width, window.frame.height >= Self.minimumSize.height,
-                  !shouldIgnore(app.bundleIdentifier)
+                  !shouldIgnore(app.bundleIdentifier),
+                  privateWindows?.isPrivate(nil, pid: pid, title: title, frame: window.frame) != true
             else { continue }
 
             kept.insert(window.windowID)

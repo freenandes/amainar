@@ -42,6 +42,17 @@ struct SettingsStoreTests {
         }
     }
 
+    @Test func incognitoWindowsExcludedByDefaultPersistAndRestore() {
+        withDefaults { defaults in
+            let store = SettingsStore(defaults: defaults)
+            #expect(store.excludesPrivateWindows)
+            store.excludesPrivateWindows = false
+            #expect(!SettingsStore(defaults: defaults).excludesPrivateWindows)
+            store.restoreDefaults()
+            #expect(SettingsStore(defaults: defaults).excludesPrivateWindows)
+        }
+    }
+
     @Test func restoreDefaultsWithNothingMissingChangesNothing() {
         withDefaults { defaults in
             let store = SettingsStore(defaults: defaults)

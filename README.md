@@ -16,7 +16,7 @@ Everything stays on your Mac. Amainar makes no network connections.
 - **Every desktop.** Windows on other desktops (Spaces) appear too. The cards of windows on the desktop you're on say **On this desktop**.
 - **Focus history** is recorded in the background from launch. It pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
 - **Privacy by default.** Never recorded or shown: Keychain Access, Passwords and Amainar itself. Add your password manager, private browsers like Tor Browser and any other app to that list, in Settings or from its card. **Amainar doesn't guess which private apps you use.**
-- **Private browser windows aren't recognized yet.** They show up and are recorded like any other window. Hide one from its card, or exclude the browser.
+- **Incognito windows are left out** in Chrome, Edge, Brave and other Chromium browsers: Amainar asks the browser (Automation permission), never guesses from titles. Safari and Firefox don't say which windows are private: hide one from its card, or exclude the browser.
 
 ## Using it
 

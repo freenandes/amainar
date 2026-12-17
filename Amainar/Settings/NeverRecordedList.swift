@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The apps Amainar never records, with + and − below, like Login Items in System Settings.
+/// The apps (and incognito windows) Amainar never records, with + and − below, like Login Items in System Settings.
 /// Only apps installed on this Mac are listed; Amainar itself is always excluded and isn't.
 struct NeverRecordedList: View {
     @Bindable var settings: SettingsStore
@@ -15,10 +15,18 @@ struct NeverRecordedList: View {
 
     /// Every row is this tall, so the list can be exactly as tall as its rows (it doesn't scroll).
     static let rowHeight: CGFloat = 32
+    /// The row for incognito windows (Restore Defaults puts it back). Not a bundle ID: those have no spaces.
+    private static let incognitoTag = "incognito windows"
 
     var body: some View {
         let apps = listedApps
+        let rows = apps.count + (settings.excludesPrivateWindows ? 1 : 0)
         List(selection: $selection) {
+            if settings.excludesPrivateWindows {
+                Label(Copy.NeverRecorded.incognitoWindows, systemImage: "eye.slash")
+                    .help(Copy.NeverRecorded.incognitoWindowsHelp)
+                    .tag(Self.incognitoTag)
+            }
             ForEach(apps) { app in
                 Label {
                     Text(app.name)
@@ -32,7 +40,7 @@ struct NeverRecordedList: View {
         .scrollContentBackground(.hidden)
         .scrollDisabled(true)
         .environment(\.defaultMinListRowHeight, Self.rowHeight)
-        .frame(height: CGFloat(max(apps.count, 1)) * Self.rowHeight)
+        .frame(height: CGFloat(max(rows, 1)) * Self.rowHeight)
         .onDeleteCommand(perform: removeSelected)
         .accessibilityLabel(Copy.NeverRecorded.section)
 
@@ -52,7 +60,7 @@ struct NeverRecordedList: View {
 
     private func removeSelected() {
         guard let selection else { return }
-        settings.include(selection)
+        if selection == Self.incognitoTag { settings.excludesPrivateWindows = false } else { settings.include(selection) }
         self.selection = nil
     }
 
