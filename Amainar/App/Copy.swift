@@ -252,28 +252,27 @@ extension Copy {
 
     /// The view of open windows.
     enum Overlay {
-        static let title = String(localized: "Where were you?")
-        static let inFocusFirst = String(localized: "Currently in focus first")
-        static let inFocusFirstHelp = String(localized: "Show the last window you were in on each desktop first, whatever the order.")
-        static func closeHint(_ shortcut: String) -> String { String(localized: "\(shortcut) or esc to close") }
-        static let escToClose = String(localized: "esc to close")
+        static let title = String(localized: "Take a moment. Breathe.")
+        static func closeHint(_ shortcut: String) -> String { String(localized: "\(shortcut) or Esc to close") }
+        static let escToClose = String(localized: "Esc to close")
         static let settings = String(localized: "Settings")
         static let settingsHelp = String(localized: "Amainar Settings (⌘,)")
-        static let order = String(localized: "Order")
-        static let orderHelp = String(localized: "How the windows are ordered")
+        static let sort = String(localized: "Sort:")
+        static let sortHelp = String(localized: "How the windows are sorted")
         static let noOpenWindows = String(localized: "No open windows")
         static let noWindowsShown = String(localized: "No windows shown")
-        static let oneWindow = String(localized: "1 window")
-        static func windowsOrderedBy(_ count: Int) -> String { String(localized: "\(count) windows ordered by") }
-        // Complete "18 windows ordered by …".
-        static let recentlyOpened = String(localized: "recently opened")
-        static let mostFocus = String(localized: "with the most focus")
-        static let firstOpened = String(localized: "first opened")
+        static let oneWindow = String(localized: "1 window you were working in.")
+        static func windows(_ count: Int) -> String { String(localized: "\(count) windows you were working in.") }
+        static let lastUsed = String(localized: "Last used")
+        static let mostTimeSpent = String(localized: "Most time spent")
+        static let orderOpened = String(localized: "Order opened")
         static let nothingToShow = String(localized: "Nothing to show. Open some windows and come back.")
         static func allHidden(_ count: Int) -> String {
-            String(localized: "Every open window is hidden. Choose one from “\(count) hidden” above to show it again.")
+            String(localized: "Every open window is hidden. Choose one from “\(hidden(count))” above to show it again.")
         }
-        static func hidden(_ count: Int) -> String { String(localized: "\(count) hidden") }
+        static func hidden(_ count: Int) -> String {
+            count == 1 ? String(localized: "1 hidden window") : String(localized: "\(count) hidden windows")
+        }
         static let showAll = String(localized: "Show All")
         static let hiddenHelp = String(localized: "Windows you hid. Choose one to show it again.")
         static let openSetup = String(localized: "Open Setup")

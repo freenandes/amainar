@@ -83,17 +83,13 @@ struct SettingsStoreTests {
         }
     }
 
-    @Test func windowOrderAndInFocusFirstPersist() {
+    @Test func windowOrderPersists() {
         withDefaults { defaults in
             let store = SettingsStore(defaults: defaults)
-            #expect(store.windowOrder == .recentlyOpened)
-            #expect(!store.inFocusFirst)
+            #expect(store.windowOrder == .lastUsed)
 
             store.windowOrder = .firstOpened
-            store.inFocusFirst = true
-            let reloaded = SettingsStore(defaults: defaults)
-            #expect(reloaded.windowOrder == .firstOpened)
-            #expect(reloaded.inFocusFirst)
+            #expect(SettingsStore(defaults: defaults).windowOrder == .firstOpened)
         }
     }
 

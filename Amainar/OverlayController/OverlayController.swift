@@ -15,11 +15,16 @@ final class OverlayController {
     private var shownAt: Date = .distantPast
     /// Right after opening, another window may briefly take focus back; don't treat that as "switched away".
     private static let resignKeyGrace: TimeInterval = 0.6
+    /// The system's quick dissolve: in, then out a little faster, so closing never feels in the way.
+    private static let fadeIn: TimeInterval = 0.2
+    private static let fadeOut: TimeInterval = 0.15
+    /// Set while the view fades out; opening it again meanwhile cancels the close.
+    private var closing: UUID?
 
     /// Called after the view closes, however it was closed.
     var onDismiss: (() -> Void)?
 
-    var isVisible: Bool { panel?.isVisible ?? false }
+    var isVisible: Bool { panel?.isVisible == true && closing == nil }
 
     func show(_ rootView: some View) {
         let front = NSWorkspace.shared.frontmostApplication
@@ -33,18 +38,40 @@ final class OverlayController {
         panel.onCancel = { [weak self] in self?.dismiss(restoreFocus: true, reason: "esc (cancelOperation)") }
 
         shownAt = .now
+        closing = nil
+        panel.ignoresMouseEvents = false
+        if !panel.isVisible { panel.alphaValue = 0 }
         panel.makeKeyAndOrderFront(nil)
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.fadeIn
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = 1
+        }
         installMonitors(for: panel)
         Log.overlay.notice("view shown; panel is key: \(panel.isKeyWindow, privacy: .public), Amainar active: \(NSApp.isActive, privacy: .public)")
     }
 
+    /// Fades the view out; the app or window you go to comes forward right away, under it.
     /// - Parameter restoreFocus: give focus back to the app that was in front before the view opened.
     func dismiss(restoreFocus: Bool, reason: String = "") {
-        guard let panel, panel.isVisible else { return }
+        guard let panel, isVisible else { return }
         Log.overlay.notice("view closed: \(reason, privacy: .public)")
         removeMonitors()
-        panel.orderOut(nil)
-        panel.contentView = nil
+        let token = UUID()
+        closing = token
+        panel.ignoresMouseEvents = true
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.fadeOut
+            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            panel.animator().alphaValue = 0
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.closing == token, let panel = self.panel else { return }
+                self.closing = nil
+                panel.orderOut(nil)
+                panel.contentView = nil
+            }
+        }
         if restoreFocus, let previousApp, !previousApp.isTerminated, !previousApp.isActive {
             previousApp.activate(from: .current, options: [])
         }
@@ -53,22 +80,9 @@ final class OverlayController {
     }
 
     private func makeContentView(rootView: some View) -> NSView {
-        let blur = NSVisualEffectView()
-        blur.material = .fullScreenUI
-        blur.blendingMode = .behindWindow
-        blur.state = .active
-        blur.appearance = NSAppearance(named: .darkAqua)
-
         let hosting = FirstMouseHostingView(rootView: rootView.frame(maxWidth: .infinity, maxHeight: .infinity))
-        hosting.translatesAutoresizingMaskIntoConstraints = false
-        blur.addSubview(hosting)
-        NSLayoutConstraint.activate([
-            hosting.leadingAnchor.constraint(equalTo: blur.leadingAnchor),
-            hosting.trailingAnchor.constraint(equalTo: blur.trailingAnchor),
-            hosting.topAnchor.constraint(equalTo: blur.topAnchor),
-            hosting.bottomAnchor.constraint(equalTo: blur.bottomAnchor),
-        ])
-        return blur
+        hosting.appearance = NSAppearance(named: .darkAqua)
+        return hosting
     }
 
     private func installMonitors(for panel: NSPanel) {

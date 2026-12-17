@@ -3,7 +3,7 @@ import SwiftUI
 struct WindowCardView: View {
     let card: WindowCard
     let thumbnail: CGImage?
-    /// De-emphasized: not the window you were last in on its desktop.
+    /// Behind: not the window you were last in on its desktop, so its thumbnail is dimmed.
     var isFaded: Bool
     var action: () -> Void
     var onHide: () -> Void
@@ -13,26 +13,19 @@ struct WindowCardView: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
                 thumbnailView
+                    .opacity(isFaded && !isHovered ? 0.6 : 1)
                 details
+                    .padding(10)
             }
-            .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(.white.opacity(isHovered ? 0.13 : 0.06))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(isHovered ? Color.accentColor.opacity(0.8) : .white.opacity(0.08), lineWidth: isHovered ? 2 : 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(10)
+            .background { if isHovered { glass } }
+            .contentShape(Self.shape)
         }
         .buttonStyle(CardButtonStyle())
         .overlay(alignment: .topTrailing) { actionsButton }
         .contextMenu { actions }
-        .opacity(isFaded && !isHovered ? 0.45 : 1)
-        .saturation(isFaded && !isHovered ? 0.4 : 1)
         .animation(.easeOut(duration: 0.12), value: isHovered)
         .onHover { isHovered = $0 }
         .accessibilityLabel(accessibilityText)
@@ -48,14 +41,33 @@ struct WindowCardView: View {
         }
     }
 
+    private static let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+
+    /// The card you're pointing at sits on glass, lifted off the sea.
+    @ViewBuilder private var glass: some View {
+        if #available(macOS 26.0, *) {
+            Color.clear
+                .glassEffect(.regular, in: Self.shape)
+                .shadow(color: .black.opacity(0.25), radius: 24, y: 18)
+        } else {
+            Self.shape
+                .fill(.ultraThinMaterial)
+                .overlay(Self.shape.strokeBorder(.white.opacity(0.3), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.25), radius: 24, y: 18)
+        }
+    }
+
     /// Appears on hover, so cards stay plain; a right-click on the card opens the same menu.
     private var actionsButton: some View {
         Menu { actions } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 13, weight: .bold))
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(.white)
-                .frame(width: 26, height: 26)
-                .background(.black.opacity(0.6), in: Circle())
+                .frame(width: 24, height: 24)
+                // Like the system's buttons over photos: the dark fill shows on light thumbnails, the light rim on dark ones.
+                .background(.thickMaterial, in: Circle())
+                .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 1))
+                .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
                 .contentShape(Circle())
         }
         .menuStyle(.button)
@@ -69,55 +81,48 @@ struct WindowCardView: View {
         .accessibilityHidden(true) // the card itself carries these actions
     }
 
-    private var thumbnailView: some View {
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+    /// The window as it looks, at its own proportions, no taller than it is wide.
+    /// Without a thumbnail, the app's icon on a 16:10 tile.
+    @ViewBuilder private var thumbnailView: some View {
+        if let thumbnail {
+            Image(decorative: thumbnail, scale: 1)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 2))
+                .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(.black.opacity(0.1)))
+                .frame(maxWidth: .infinity)
+                .aspectRatio(max(CGFloat(thumbnail.width) / CGFloat(max(thumbnail.height, 1)), 1), contentMode: .fit)
+        } else {
+            RoundedRectangle(cornerRadius: 2)
                 .fill(.white.opacity(0.05))
-            if let thumbnail {
-                Image(decorative: thumbnail, scale: 1)
-                    .resizable()
-                    .interpolation(.high)
-                    .aspectRatio(contentMode: .fit)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(6)
-            } else if let icon = card.appIcon {
-                Image(nsImage: icon)
-                    .resizable()
-                    .frame(width: 56, height: 56)
-                    .opacity(0.5)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            if let badge {
-                Text(badge)
-                    .font(.caption2.weight(.medium))
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(.black.opacity(0.55), in: Capsule())
-                    .padding(8)
-            }
+                .overlay {
+                    if let icon = card.appIcon {
+                        Image(nsImage: icon).resizable().frame(width: 56, height: 56).opacity(0.5)
+                    }
+                }
+                .aspectRatio(16 / 10, contentMode: .fit)
         }
-        .aspectRatio(16 / 10, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    private var badge: String? {
-        CardFormatting.badge(isMinimized: card.isMinimized, isOnOtherDesktop: card.isOnOtherDesktop)
-    }
-
-    /// The app, so the window is recognizable at a glance, then the title, the file name and the focus time.
-    /// The title and file name are shown in full.
+    /// The app and where the window is, so it's recognizable at a glance, then the title, the file name and the
+    /// focus time. The title and file name are shown in full.
     private var details: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
                 if let icon = card.appIcon {
                     Image(nsImage: icon)
                         .resizable()
                         .frame(width: 16, height: 16)
                 }
                 Text(card.appName)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
+                Spacer(minLength: 8)
+                if let place = CardFormatting.place(isMinimized: card.isMinimized, isOnOtherDesktop: card.isOnOtherDesktop) {
+                    Text(place)
+                        .font(.subheadline)
+                }
             }
             Text(card.title)
                 .font(.headline)
@@ -127,15 +132,13 @@ struct WindowCardView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let document = card.documentName {
                 Label(document, systemImage: "doc")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(CardFormatting.focusSummary(card.focus))
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-                .padding(.top, 2)
+                .font(.subheadline.weight(.semibold))
         }
+        .foregroundStyle(.secondary)
     }
 
     /// What VoiceOver reads: the card's text, app first.

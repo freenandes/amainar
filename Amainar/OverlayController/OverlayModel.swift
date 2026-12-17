@@ -50,16 +50,11 @@ final class OverlayModel {
         didSet { if oldValue != order { orderChanged() } }
     }
 
-    /// The windows in focus go first, whatever the order.
-    var inFocusFirst: Bool {
-        didSet { if oldValue != inFocusFirst { orderChanged() } }
-    }
-
     /// The window you were last in on each desktop when the view opened (`WindowsInFocus`).
     let windowsInFocus: Set<UUID>
 
-    /// Called after the order or "currently in focus first" changes, to remember the choice.
-    @ObservationIgnored var onOrderChange: ((WindowOrder, _ inFocusFirst: Bool) -> Void)?
+    /// Called after the order changes, to remember the choice.
+    @ObservationIgnored var onOrderChange: ((WindowOrder) -> Void)?
 
     init(
         cards: [WindowCard],
@@ -67,7 +62,6 @@ final class OverlayModel {
         notice: Notice?,
         hiddenCards: [WindowCard] = [],
         order: WindowOrder = .default,
-        inFocusFirst: Bool = false,
         windowsInFocus: Set<UUID> = []
     ) {
         self.cards = cards
@@ -75,7 +69,6 @@ final class OverlayModel {
         self.notice = notice
         self.hiddenCards = hiddenCards
         self.order = order
-        self.inFocusFirst = inFocusFirst
         self.windowsInFocus = windowsInFocus
         self.cards = sorted(cards)
     }
@@ -123,15 +116,13 @@ final class OverlayModel {
 
     private func orderChanged() {
         cards = sorted(cards)
-        onOrderChange?(order, inFocusFirst)
+        onOrderChange?(order)
     }
 
     private func sorted(_ cards: [WindowCard]) -> [WindowCard] {
-        let pinned = inFocusFirst ? windowsInFocus : []
-        return order.sorted(
+        order.sorted(
             cards,
             focus: \.focus,
-            pinned: { pinned.contains($0.id) },
             tieBreaker: { a, b in
                 let byApp = a.appName.localizedStandardCompare(b.appName)
                 return byApp == .orderedSame ? a.title.localizedStandardCompare(b.title) == .orderedAscending : byApp == .orderedAscending

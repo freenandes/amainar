@@ -24,44 +24,16 @@ struct OverlayModelTests {
         let focused = card("com.example.b", title: "Most focus", focus: focus(first: 10, last: 20, total: 900))
         let newest = card("com.example.c", title: "Newest", focus: focus(first: 50, last: 60, total: 10))
         let model = OverlayModel(cards: [opened, focused, newest], thumbnails: [:], notice: nil)
-        var reported: [(WindowOrder, Bool)] = []
-        model.onOrderChange = { reported.append(($0, $1)) }
-        #expect(model.cards.map(\.id) == [newest.id, focused.id, opened.id])
+        var reported: [WindowOrder] = []
+        model.onOrderChange = { reported.append($0) }
+        #expect(model.cards.map(\.id) == [opened.id, newest.id, focused.id])
 
         model.order = .mostFocus
         #expect(model.cards.map(\.id) == [focused.id, opened.id, newest.id])
         model.order = .firstOpened
         #expect(model.cards.map(\.id) == [opened.id, focused.id, newest.id])
         model.order = .firstOpened // unchanged: nothing to report
-        #expect(reported.map(\.0) == [.mostFocus, .firstOpened])
-    }
-
-    @Test func inFocusFirstPinsTheWindowsInFocus() {
-        let opened = card("com.example.a", title: "Opened first", focus: focus(first: 0, last: 10, total: 900))
-        let here = card("com.example.b", title: "Here", focus: focus(first: 5, last: 90, total: 5))
-        let otherDesktop = card("com.example.c", title: "Other desktop", focus: focus(first: 2, last: 50, total: 20))
-        let model = OverlayModel(
-            cards: [opened, here, otherDesktop], thumbnails: [:], notice: nil, order: .firstOpened,
-            windowsInFocus: [here.id, otherDesktop.id]
-        )
-        var reported: [(WindowOrder, Bool)] = []
-        model.onOrderChange = { reported.append(($0, $1)) }
-        #expect(model.cards.map(\.id) == [opened.id, otherDesktop.id, here.id])
-
-        model.inFocusFirst = true
-        #expect(model.cards.map(\.id) == [otherDesktop.id, here.id, opened.id])
-        model.order = .recentlyOpened
-        #expect(model.cards.map(\.id) == [here.id, otherDesktop.id, opened.id])
-        model.inFocusFirst = false
-        #expect(model.cards.map(\.id) == [here.id, otherDesktop.id, opened.id]) // newest anyway
-        model.order = .mostFocus
-        #expect(model.cards.map(\.id) == [opened.id, otherDesktop.id, here.id])
-        #expect(reported.map(\.1) == [true, true, false, false])
-
-        let never = card("com.example.d", title: "Never recorded")
-        model.inFocusFirst = true
-        model.addCards([never])
-        #expect(model.cards.map(\.id) == [otherDesktop.id, here.id, opened.id, never.id])
+        #expect(reported == [.mostFocus, .firstOpened])
     }
 
     @Test func onlyTheWindowsInFocusAreAtFullStrength() {

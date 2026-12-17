@@ -40,7 +40,7 @@
     "%@ of focus" : {
 
     },
-    "%@ or esc to close" : {
+    "%@ or Esc to close" : {
 
     },
     "%@ types a special character." : {
@@ -62,7 +62,7 @@
         }
       }
     },
-    "%lld hidden" : {
+    "%lld hidden windows" : {
 
     },
     "%lld min" : {
@@ -71,7 +71,7 @@
     "%lld s" : {
 
     },
-    "%lld windows ordered by" : {
+    "%lld windows you were working in." : {
 
     },
     "© 2026 Pedro MC Fernandes. MIT License." : {
@@ -80,13 +80,16 @@
     "1 day" : {
 
     },
+    "1 hidden window" : {
+
+    },
     "1 month" : {
 
     },
     "1 week" : {
 
     },
-    "1 window" : {
+    "1 window you were working in." : {
 
     },
     "About" : {
@@ -188,9 +191,6 @@
     "Couldn't change this. Try again in System Settings › General › %@." : {
 
     },
-    "Currently in focus first" : {
-
-    },
     "Cut" : {
 
     },
@@ -215,10 +215,10 @@
     "Emoji & Symbols" : {
 
     },
-    "esc to close" : {
+    "Esc to close" : {
 
     },
-    "Every open window is hidden. Choose one from “%lld hidden” above to show it again." : {
+    "Every open window is hidden. Choose one from “%@” above to show it again." : {
 
     },
     "Find" : {
@@ -228,9 +228,6 @@
 
     },
     "Find Previous" : {
-
-    },
-    "first opened" : {
 
     },
     "Focus history" : {
@@ -275,7 +272,7 @@
     "History" : {
 
     },
-    "How the windows are ordered" : {
+    "How the windows are sorted" : {
 
     },
     "How to use it" : {
@@ -297,6 +294,9 @@
 
     },
     "Keyboard shortcut" : {
+
+    },
+    "Last used" : {
 
     },
     "locking the screen" : {
@@ -333,6 +333,9 @@
 
     },
     "Mission Control" : {
+
+    },
+    "Most time spent" : {
 
     },
     "moving between spaces" : {
@@ -407,7 +410,7 @@
     "Options" : {
 
     },
-    "Order" : {
+    "Order opened" : {
 
     },
     "Page Setup" : {
@@ -441,9 +444,6 @@
 
     },
     "Quit Amainar" : {
-
-    },
-    "recently opened" : {
 
     },
     "Records a new shortcut." : {
@@ -527,9 +527,6 @@
     "Show Open Windows" : {
 
     },
-    "Show the last window you were in on each desktop first, whatever the order." : {
-
-    },
     "Show window thumbnails" : {
 
     },
@@ -540,6 +537,9 @@
 
     },
     "Shows which window you're in and brings it back when you click it." : {
+
+    },
+    "Sort:" : {
 
     },
     "Space" : {
@@ -555,6 +555,9 @@
 
     },
     "switching windows" : {
+
+    },
+    "Take a moment. Breathe." : {
 
     },
     "Thumbnails are off. Allow Screen Recording to see a preview of each window." : {
@@ -599,9 +602,6 @@
     "Welcome to Amainar" : {
 
     },
-    "Where were you?" : {
-
-    },
     "Which windows you used and for how long. Kept only on this Mac." : {
 
     },
@@ -612,9 +612,6 @@
 
     },
     "Windows you hid. Choose one to show it again." : {
-
-    },
-    "with the most focus" : {
 
     },
     "Zoom In" : {

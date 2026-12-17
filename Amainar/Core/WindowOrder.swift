@@ -1,47 +1,33 @@
 import Foundation
 
-/// How the view orders its cards. The raw value is what Settings stores.
+/// How the view sorts its cards. The raw value is what Settings stores.
 ///
-/// "Opened" means when Amainar first recorded you in the window, from its focus log: the window you were in when
-/// Amainar started, then each window as you first went into it. Amainar can't know when a window it hasn't recorded
-/// yet was opened, so those always come last, by app and title.
+/// Amainar knows a window from its focus log: "Order opened" is when it first recorded you in the window (the window
+/// you were in when Amainar started, then each window as you first went into it), "Last used" is when it last did.
+/// Windows it hasn't recorded yet always come last, by app and title.
 enum WindowOrder: String, CaseIterable, Identifiable, Sendable {
-    /// Newest first.
-    case recentlyOpened
+    /// The window you were in most recently first.
+    case lastUsed
     /// Most focus time first; ties go to the one you were in more recently.
     case mostFocus
     /// Oldest first.
     case firstOpened
 
-    static let `default`: WindowOrder = .recentlyOpened
+    static let `default`: WindowOrder = .lastUsed
 
     var id: Self { self }
 
-    /// Completes "18 windows ordered by …".
     var label: String {
         switch self {
-        case .recentlyOpened: Copy.Overlay.recentlyOpened
-        case .mostFocus: Copy.Overlay.mostFocus
-        case .firstOpened: Copy.Overlay.firstOpened
+        case .lastUsed: Copy.Overlay.lastUsed
+        case .mostFocus: Copy.Overlay.mostTimeSpent
+        case .firstOpened: Copy.Overlay.orderOpened
         }
     }
 
-    /// - Parameters:
-    ///   - pinned: items that go first whatever the order (the windows in focus), ordered among themselves.
-    ///   - tieBreaker: for items the order can't tell apart.
-    func sorted<T>(
-        _ items: [T],
-        focus: (T) -> WindowFocus?,
-        pinned: (T) -> Bool = { _ in false },
-        tieBreaker: (T, T) -> Bool
-    ) -> [T] {
-        items.sorted { a, b in
-            switch (pinned(a), pinned(b)) {
-            case (true, false): return true
-            case (false, true): return false
-            default: return precedes(focus(a), focus(b)) ?? tieBreaker(a, b)
-            }
-        }
+    /// - Parameter tieBreaker: for items the order can't tell apart.
+    func sorted<T>(_ items: [T], focus: (T) -> WindowFocus?, tieBreaker: (T, T) -> Bool) -> [T] {
+        items.sorted { a, b in precedes(focus(a), focus(b)) ?? tieBreaker(a, b) }
     }
 
     /// True when `a` goes before `b`, false when after, nil when this order can't tell.
@@ -49,8 +35,8 @@ enum WindowOrder: String, CaseIterable, Identifiable, Sendable {
         // Never recorded: nothing to order by.
         guard let a, let b else { return a == nil && b == nil ? nil : a != nil }
         switch self {
-        case .recentlyOpened:
-            return a.firstFocus == b.firstFocus ? nil : a.firstFocus > b.firstFocus
+        case .lastUsed:
+            return a.lastFocus == b.lastFocus ? nil : a.lastFocus > b.lastFocus
         case .mostFocus:
             if a.total != b.total { return a.total > b.total }
             return a.lastFocus == b.lastFocus ? nil : a.lastFocus > b.lastFocus
