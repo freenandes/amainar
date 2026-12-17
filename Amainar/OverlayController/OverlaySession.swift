@@ -41,13 +41,9 @@ final class OverlaySession {
             notice: settings.showThumbnails && !thumbnails.hasPermission ? .thumbnailsOff : nil,
             hiddenCards: snapshot.hidden.map { WindowCard(window: $0, focus: nil) },
             order: settings.windowOrder,
-            inFocusFirst: settings.inFocusFirst,
             windowsInFocus: windowsInFocus
         )
-        model.onOrderChange = { [settings] order, inFocusFirst in
-            settings.windowOrder = order
-            settings.inFocusFirst = inFocusFirst
-        }
+        model.onOrderChange = { [settings] in settings.windowOrder = $0 }
         detailsTask = Task { [weak self] in await self?.loadScreenCaptureDetails() }
     }
 

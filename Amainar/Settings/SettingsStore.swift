@@ -9,7 +9,6 @@ final class SettingsStore {
     private static let onboardingKey = "hasCompletedOnboarding"
     private static let thumbnailsKey = "showThumbnails"
     private static let windowOrderKey = "windowOrder"
-    private static let inFocusFirstKey = "inFocusFirst"
     private static let retentionKey = "historyRetention"
     private static let settingsPaneKey = "settingsPane"
     private static let privateWindowsKey = "excludePrivateWindows"
@@ -31,11 +30,6 @@ final class SettingsStore {
     /// How the view orders its cards, as last chosen there.
     var windowOrder: WindowOrder {
         didSet { defaults.set(windowOrder.rawValue, forKey: Self.windowOrderKey) }
-    }
-
-    /// The windows in focus (the last one you were in on each desktop) get the first cards, whatever the order.
-    var inFocusFirst: Bool {
-        didSet { defaults.set(inFocusFirst, forKey: Self.inFocusFirstKey) }
     }
 
     /// How long focus history is kept.
@@ -64,7 +58,6 @@ final class SettingsStore {
         excludesPrivateWindows = defaults.object(forKey: Self.privateWindowsKey) as? Bool ?? true
         showThumbnails = defaults.object(forKey: Self.thumbnailsKey) as? Bool ?? true
         windowOrder = defaults.string(forKey: Self.windowOrderKey).flatMap(WindowOrder.init(rawValue:)) ?? .default
-        inFocusFirst = defaults.bool(forKey: Self.inFocusFirstKey)
         historyRetention = defaults.string(forKey: Self.retentionKey).flatMap(HistoryRetention.init(rawValue:)) ?? .default
         settingsPane = defaults.string(forKey: Self.settingsPaneKey).flatMap(SettingsPane.init(rawValue:)) ?? .general
 

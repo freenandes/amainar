@@ -25,9 +25,9 @@ enum CardFormatting {
         return trimmed.isEmpty ? Copy.Card.untitled : trimmed
     }
 
-    /// The label on the thumbnail: "Minimized", or "On this desktop" for windows you can see without switching
-    /// desktops. Windows on other desktops have none.
-    static func badge(isMinimized: Bool, isOnOtherDesktop: Bool) -> String? {
+    /// Where the window is, next to the app's name: "Minimized", or "On this desktop" for windows you can see
+    /// without switching desktops. Windows on other desktops have none.
+    static func place(isMinimized: Bool, isOnOtherDesktop: Bool) -> String? {
         if isMinimized { return Copy.Card.minimized }
         return isOnOtherDesktop ? nil : Copy.Card.onThisDesktop
     }

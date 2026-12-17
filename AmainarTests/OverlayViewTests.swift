@@ -1,0 +1,53 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import Amainar
+
+@MainActor
+struct OverlayViewTests {
+    func card(_ index: Int, title: String, isOnOtherDesktop: Bool = false) -> WindowCard {
+        WindowCard(window: CatalogWindow(
+            id: UUID(), element: nil, pid: 1, bundleID: "com.example.\(index)", appName: "App \(index)", appIcon: nil,
+            title: title, document: nil, frame: .zero, isMinimized: false, isAppHidden: false,
+            isOnOtherDesktop: isOnOtherDesktop
+        ), focus: WindowFocus(total: Double(index) * 600, lastFocus: .now, firstFocus: .now))
+    }
+
+    func image(width: Int, height: Int) -> CGImage? {
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.setFillColor(CGColor(gray: 0.92, alpha: 1))
+        context?.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        return context?.makeImage()
+    }
+
+    /// Renders the view into $TMPDIR/AmainarSnapshots/overlay.png, to look at the layout without running the app.
+    @Test func rendersTheHeaderAndCards() async throws {
+        let cards = [
+            card(1, title: "Calendário Google - Semana de 14 de dezembro de 2026"),
+            card(2, title: "Cards component spec", isOnOtherDesktop: true),
+            card(3, title: "A tall window"),
+            card(4, title: "No thumbnail", isOnOtherDesktop: true),
+            card(5, title: "Desktop — Local"),
+        ]
+        var thumbnails: [UUID: CGImage] = [:]
+        thumbnails[cards[0].id] = image(width: 2560, height: 1409)
+        thumbnails[cards[1].id] = image(width: 2400, height: 1600)
+        thumbnails[cards[2].id] = image(width: 900, height: 1400)
+        thumbnails[cards[4].id] = image(width: 2412, height: 1366)
+        let model = OverlayModel(
+            cards: cards, thumbnails: thumbnails, notice: nil, hiddenCards: [card(6, title: "Hidden")],
+            windowsInFocus: [cards[0].id, cards[4].id]
+        )
+        let window = TestWindows.make(NSRect(x: 0, y: 0, width: 1512, height: 900))
+        defer { window.close() }
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.contentView = NSHostingView(rootView: OverlayView(
+            model: model, shortcut: "⌃⌥⌘P", onSelect: { _ in }, onHide: { _ in }, onExcludeApp: { _ in },
+            onShowHidden: { _ in }, onShowAllHidden: {}, onDismiss: {}, onOpenSettings: {}, onOpenSetup: {}
+        ))
+        try await Task.sleep(for: .milliseconds(300))
+        SettingsWindowTests.snapshot(window, "overlay")
+        #expect(window.contentView?.fittingSize.width ?? 0 > 0)
+    }
+}

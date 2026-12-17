@@ -40,10 +40,10 @@ struct CardFormattingTests {
         #expect(CardFormatting.documentName("", title: "x") == nil)
     }
 
-    @Test func badgeMarksTheWindowsOnThisDesktop() {
-        #expect(CardFormatting.badge(isMinimized: false, isOnOtherDesktop: false) == "On this desktop")
-        #expect(CardFormatting.badge(isMinimized: false, isOnOtherDesktop: true) == nil)
-        #expect(CardFormatting.badge(isMinimized: true, isOnOtherDesktop: false) == "Minimized")
+    @Test func placeMarksTheWindowsOnThisDesktop() {
+        #expect(CardFormatting.place(isMinimized: false, isOnOtherDesktop: false) == "On this desktop")
+        #expect(CardFormatting.place(isMinimized: false, isOnOtherDesktop: true) == nil)
+        #expect(CardFormatting.place(isMinimized: true, isOnOtherDesktop: false) == "Minimized")
     }
 
     @Test func menuTitleNamesTheAppOnOneLine() {

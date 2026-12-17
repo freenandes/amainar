@@ -13,12 +13,12 @@ struct OverlayView: View {
     var onOpenSettings: () -> Void
     var onOpenSetup: () -> Void
 
-    private let columns = [GridItem(.adaptive(minimum: 260, maximum: 340), spacing: 24, alignment: .top)]
+    private let columns = [GridItem(.adaptive(minimum: 300), spacing: 20, alignment: .top)]
 
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 20) {
                     header
                     if let notice = model.notice {
                         NoticeView(notice: notice, onOpenSetup: onOpenSetup)
@@ -26,7 +26,7 @@ struct OverlayView: View {
                     if model.cards.isEmpty {
                         emptyState
                     } else {
-                        LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
+                        LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
                             ForEach(model.cards) { card in
                                 WindowCardView(
                                     card: card,
@@ -40,7 +40,7 @@ struct OverlayView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 56)
+                .padding(.horizontal, 32)
                 .padding(.vertical, 48)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .topLeading)
                 .contentShape(Rectangle())
@@ -52,76 +52,41 @@ struct OverlayView: View {
         .environment(\.colorScheme, .dark)
     }
 
+    /// Inset by the cards' padding, so the header lines up with what's in the cards.
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(Copy.Overlay.title)
-                    .font(.system(size: 28, weight: .semibold))
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(subtitle)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                        if model.cards.count > 1 {
-                            orderMenu
-                        }
+        VStack(alignment: .leading, spacing: 10) {
+            Text(Copy.Overlay.title)
+                .font(.largeTitle.bold())
+            HStack(spacing: 20) {
+                Text(subtitle)
+                if model.cards.count > 1 {
+                    Picker(Copy.Overlay.sort, selection: $model.order) {
+                        ForEach(WindowOrder.allCases) { Text($0.label).tag($0) }
                     }
-                    if model.cards.count > 1 {
-                        Toggle(Copy.Overlay.inFocusFirst, isOn: $model.inFocusFirst)
-                            .toggleStyle(.checkbox)
-                            .font(.callout)
-                            .fixedSize()
-                            .help(Copy.Overlay.inFocusFirstHelp)
-                    }
-                    if !model.hiddenCards.isEmpty {
-                        HiddenWindowsMenu(cards: model.hiddenCards, onShow: onShowHidden, onShowAll: onShowAllHidden)
-                    }
+                    .buttonStyle(.borderless)
+                    .fixedSize()
+                    .help(Copy.Overlay.sortHelp)
                 }
-            }
-            Spacer()
-            closeHintAndSettings
-        }
-    }
-
-    private var closeHintAndSettings: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(shortcut.map(Copy.Overlay.closeHint) ?? Copy.Overlay.escToClose)
-                .font(.callout)
-                .foregroundStyle(.tertiary)
-            Button(action: onOpenSettings) {
-                Label(Copy.Overlay.settings, systemImage: "gearshape")
-            }
-            .buttonStyle(.bordered)
-            .keyboardShortcut(",", modifiers: .command)
-            .help(Copy.Overlay.settingsHelp)
-        }
-    }
-
-    /// Completes "18 windows ordered by …".
-    private var orderMenu: some View {
-        Menu {
-            Picker(Copy.Overlay.order, selection: $model.order) {
-                ForEach(WindowOrder.allCases) { order in
-                    Text(order.label).tag(order)
+                if !model.hiddenCards.isEmpty {
+                    HiddenWindowsMenu(cards: model.hiddenCards, onShow: onShowHidden, onShowAll: onShowAllHidden)
                 }
+                Spacer()
+                Text(shortcut.map(Copy.Overlay.closeHint) ?? Copy.Overlay.escToClose)
+                    .foregroundStyle(.secondary)
+                Button(Copy.Overlay.settings, action: onOpenSettings)
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut(",", modifiers: .command)
+                    .help(Copy.Overlay.settingsHelp)
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        } label: {
-            Text(model.order.label)
-                .font(.callout)
         }
-        .menuStyle(.button)
-        .buttonStyle(.bordered)
-        .fixedSize()
-        .help(Copy.Overlay.orderHelp)
+        .padding(.horizontal, 10)
     }
 
     private var subtitle: String {
         switch model.cards.count {
         case 0: model.hiddenCards.isEmpty ? Copy.Overlay.noOpenWindows : Copy.Overlay.noWindowsShown
         case 1: Copy.Overlay.oneWindow
-        default: Copy.Overlay.windowsOrderedBy(model.cards.count)
+        default: Copy.Overlay.windows(model.cards.count)
         }
     }
 
@@ -161,8 +126,7 @@ private struct HiddenWindowsMenu: View {
                 Button(Copy.Overlay.showAll, action: onShowAll)
             }
         } label: {
-            Label(Copy.Overlay.hidden(cards.count), systemImage: "eye.slash")
-                .font(.callout)
+            Text(Copy.Overlay.hidden(cards.count))
         }
         .menuStyle(.button)
         .buttonStyle(.borderless)
