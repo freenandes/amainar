@@ -16,6 +16,8 @@ final class OverlayController {
     /// Right after opening, another window may briefly take focus back; don't treat that as "switched away".
     private static let resignKeyGrace: TimeInterval = 0.6
     /// The system's quick dissolve: in, then out a little faster, so closing never feels in the way.
+    /// Core Animation runs it on the view's layer, so it starts with the view's first frame, however long that takes
+    /// to draw; a fade of the window's alpha could finish before the first open after a while had drawn anything.
     private static let fadeIn: TimeInterval = 0.2
     private static let fadeOut: TimeInterval = 0.15
     /// Set while the view fades out; opening it again meanwhile cancels the close.
@@ -34,18 +36,19 @@ final class OverlayController {
         let panel = self.panel ?? OverlayPanel(frame: screen.frame)
         self.panel = panel
         panel.setFrame(screen.frame, display: false)
-        panel.contentView = makeContentView(rootView: rootView)
+        let content = makeContentView(rootView: rootView)
+        content.alphaValue = 0
+        panel.contentView = content
         panel.onCancel = { [weak self] in self?.dismiss(restoreFocus: true, reason: "esc (cancelOperation)") }
 
         shownAt = .now
         closing = nil
         panel.ignoresMouseEvents = false
-        if !panel.isVisible { panel.alphaValue = 0 }
         panel.makeKeyAndOrderFront(nil)
         NSAnimationContext.runAnimationGroup { context in
             context.duration = Self.fadeIn
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().alphaValue = 1
+            content.animator().alphaValue = 1
         }
         installMonitors(for: panel)
         Log.overlay.notice("view shown; panel is key: \(panel.isKeyWindow, privacy: .public), Amainar active: \(NSApp.isActive, privacy: .public)")
@@ -63,7 +66,7 @@ final class OverlayController {
         NSAnimationContext.runAnimationGroup { context in
             context.duration = Self.fadeOut
             context.timingFunction = CAMediaTimingFunction(name: .easeIn)
-            panel.animator().alphaValue = 0
+            panel.contentView?.animator().alphaValue = 0
         } completionHandler: { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.closing == token, let panel = self.panel else { return }
