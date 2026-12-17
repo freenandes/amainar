@@ -139,6 +139,7 @@ enum Copy {
         static let restoreDefaults = String(localized: "Restore Defaults")
         static let add = String(localized: "Add an app")
         static let remove = String(localized: "Remove the selected app")
+        static let openApps = String(localized: "Open Apps")
         static let chooseOther = String(localized: "Choose Other App…")
         static let choosePrompt = String(localized: "Add")
     }

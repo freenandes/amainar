@@ -73,14 +73,18 @@ struct NeverRecordedList: View {
 
     private var addMenu: some View {
         Menu {
-            ForEach(runningCandidates, id: \.bundleID) { app in
-                Button {
-                    settings.exclude(app.bundleID)
-                } label: {
-                    Label { Text(app.name) } icon: { Image(nsImage: app.icon.menuIcon) }
+            if !runningCandidates.isEmpty {
+                Section(Copy.NeverRecorded.openApps) {
+                    ForEach(runningCandidates, id: \.bundleID) { app in
+                        Button {
+                            settings.exclude(app.bundleID)
+                        } label: {
+                            Label { Text(app.name) } icon: { Image(nsImage: app.icon.menuIcon) }
+                        }
+                    }
                 }
+                Divider()
             }
-            if !runningCandidates.isEmpty { Divider() }
             Button(Copy.NeverRecorded.chooseOther, action: chooseApp)
         } label: {
             Image(systemName: "plus").frame(width: 16, height: 16)
