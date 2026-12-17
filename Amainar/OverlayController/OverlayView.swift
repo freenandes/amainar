@@ -55,7 +55,7 @@ struct OverlayView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Where were you?")
+                Text(Copy.Overlay.title)
                     .font(.system(size: 28, weight: .semibold))
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -67,11 +67,11 @@ struct OverlayView: View {
                         }
                     }
                     if model.cards.count > 1 {
-                        Toggle("Currently in focus first", isOn: $model.inFocusFirst)
+                        Toggle(Copy.Overlay.inFocusFirst, isOn: $model.inFocusFirst)
                             .toggleStyle(.checkbox)
                             .font(.callout)
                             .fixedSize()
-                            .help("Show the last window you were in on each desktop first, whatever the order.")
+                            .help(Copy.Overlay.inFocusFirstHelp)
                     }
                     if !model.hiddenCards.isEmpty {
                         HiddenWindowsMenu(cards: model.hiddenCards, onShow: onShowHidden, onShowAll: onShowAllHidden)
@@ -85,22 +85,22 @@ struct OverlayView: View {
 
     private var closeHintAndSettings: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(shortcut.map { "\($0) or esc to close" } ?? "esc to close")
+            Text(shortcut.map(Copy.Overlay.closeHint) ?? Copy.Overlay.escToClose)
                 .font(.callout)
                 .foregroundStyle(.tertiary)
             Button(action: onOpenSettings) {
-                Label("Settings", systemImage: "gearshape")
+                Label(Copy.Overlay.settings, systemImage: "gearshape")
             }
             .buttonStyle(.bordered)
             .keyboardShortcut(",", modifiers: .command)
-            .help("Amainar Settings (⌘,)")
+            .help(Copy.Overlay.settingsHelp)
         }
     }
 
     /// Completes "18 windows ordered by …".
     private var orderMenu: some View {
         Menu {
-            Picker("Order", selection: $model.order) {
+            Picker(Copy.Overlay.order, selection: $model.order) {
                 ForEach(WindowOrder.allCases) { order in
                     Text(order.label).tag(order)
                 }
@@ -114,20 +114,20 @@ struct OverlayView: View {
         .menuStyle(.button)
         .buttonStyle(.bordered)
         .fixedSize()
-        .help("How the windows are ordered")
+        .help(Copy.Overlay.orderHelp)
     }
 
     private var subtitle: String {
         switch model.cards.count {
-        case 0: model.hiddenCards.isEmpty ? "No open windows" : "No windows shown"
-        case 1: "1 window"
-        default: "\(model.cards.count) windows ordered by"
+        case 0: model.hiddenCards.isEmpty ? Copy.Overlay.noOpenWindows : Copy.Overlay.noWindowsShown
+        case 1: Copy.Overlay.oneWindow
+        default: Copy.Overlay.windowsOrderedBy(model.cards.count)
         }
     }
 
     private var emptyMessage: String {
-        if model.hiddenCards.isEmpty { return "Nothing to show. Open some windows and come back." }
-        return "Every open window is hidden. Choose one from “\(model.hiddenCards.count) hidden” above to show it again."
+        if model.hiddenCards.isEmpty { return Copy.Overlay.nothingToShow }
+        return Copy.Overlay.allHidden(model.hiddenCards.count)
     }
 
     private var emptyState: some View {
@@ -158,16 +158,16 @@ private struct HiddenWindowsMenu: View {
             }
             if cards.count > 1 {
                 Divider()
-                Button("Show All", action: onShowAll)
+                Button(Copy.Overlay.showAll, action: onShowAll)
             }
         } label: {
-            Label("\(cards.count) hidden", systemImage: "eye.slash")
+            Label(Copy.Overlay.hidden(cards.count), systemImage: "eye.slash")
                 .font(.callout)
         }
         .menuStyle(.button)
         .buttonStyle(.borderless)
         .fixedSize()
-        .help("Windows you hid. Choose one to show it again.")
+        .help(Copy.Overlay.hiddenHelp)
     }
 
     private static func byAppThenTitle(_ a: WindowCard, _ b: WindowCard) -> Bool {
@@ -186,7 +186,7 @@ private struct NoticeView: View {
                 .font(.title3)
             Text(message)
             Spacer()
-            Button("Open Setup", action: onOpenSetup)
+            Button(Copy.Overlay.openSetup, action: onOpenSetup)
         }
         .padding(14)
         .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -195,7 +195,7 @@ private struct NoticeView: View {
     private var message: String {
         switch notice {
         case .thumbnailsOff:
-            "Thumbnails are off. Allow Screen Recording to see a preview of each window."
+            Copy.Overlay.thumbnailsOff
         }
     }
 }

@@ -1,0 +1,619 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ also uses %@. Amainar will use it instead, so it will stop working in %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ also uses %2$@. Amainar will use it instead, so it will stop working in %3$@."
+          }
+        }
+      }
+    },
+    "%@ has secure keyboard input on (a focused password field, or a setting like Terminal's Secure Keyboard Entry), which can stop global shortcuts from working. Until it's off, click the menu bar icon." : {
+
+    },
+    "%@ is %@ in most apps." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is %2$@ in most apps."
+          }
+        }
+      }
+    },
+    "%@ is a macOS shortcut." : {
+
+    },
+    "%@ is used by macOS for %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is used by macOS for %2$@."
+          }
+        }
+      }
+    },
+    "%@ of focus" : {
+
+    },
+    "%@ or esc to close" : {
+
+    },
+    "%@ types a special character." : {
+
+    },
+    "%@ would trigger while you type." : {
+
+    },
+    "%lld h" : {
+
+    },
+    "%lld h %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld h %2$lld min"
+          }
+        }
+      }
+    },
+    "%lld hidden" : {
+
+    },
+    "%lld min" : {
+
+    },
+    "%lld s" : {
+
+    },
+    "%lld windows ordered by" : {
+
+    },
+    "© 2026 Pedro MC Fernandes. MIT License." : {
+
+    },
+    "1 day" : {
+
+    },
+    "1 month" : {
+
+    },
+    "1 week" : {
+
+    },
+    "1 window" : {
+
+    },
+    "About" : {
+
+    },
+    "Accessibility" : {
+
+    },
+    "Accessibility Needed…" : {
+
+    },
+    "Actual Size" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add an app" : {
+
+    },
+    "Allowed" : {
+
+    },
+    "Allowed. Reopen Amainar to start using it." : {
+
+    },
+    "Always Exclude %@" : {
+
+    },
+    "Amainar — click to show open windows, right-click for options" : {
+
+    },
+    "Amainar captures thumbnails only when you open it, so macOS briefly shows its recording indicator. They stay in memory and are never saved. When off, app icons are shown instead." : {
+
+    },
+    "Amainar needs Accessibility — click to finish setup" : {
+
+    },
+    "Amainar never records, captures or shows these apps. Adding an app also deletes its history." : {
+
+    },
+    "Amainar Settings" : {
+
+    },
+    "Amainar Settings (⌘,)" : {
+
+    },
+    "Amainar will forget which windows you used and for how long. This can't be undone." : {
+
+    },
+    "Amainar, Accessibility needed" : {
+
+    },
+    "another app" : {
+
+    },
+    "Another app also uses %@. Amainar will use it instead, so it will stop working there." : {
+
+    },
+    "App Exposé" : {
+
+    },
+    "Back" : {
+
+    },
+    "Bold" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Choose Other App…" : {
+
+    },
+    "Click that window's card to return to your task." : {
+
+    },
+    "Click to set a new shortcut. Use at least three modifier keys, like %@, to avoid clashes with other shortcuts." : {
+
+    },
+    "Close" : {
+
+    },
+    "Close All" : {
+
+    },
+    "Command" : {
+
+    },
+    "Contribute" : {
+
+    },
+    "Control" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Couldn't change this. Try again in System Settings › General › %@." : {
+
+    },
+    "Currently in focus first" : {
+
+    },
+    "Cut" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete all history?" : {
+
+    },
+    "Delete History…" : {
+
+    },
+    "Done" : {
+
+    },
+    "Duplicate" : {
+
+    },
+    "Edit" : {
+
+    },
+    "Emoji & Symbols" : {
+
+    },
+    "esc to close" : {
+
+    },
+    "Every open window is hidden. Choose one from “%lld hidden” above to show it again." : {
+
+    },
+    "Find" : {
+
+    },
+    "Find Next" : {
+
+    },
+    "Find Previous" : {
+
+    },
+    "first opened" : {
+
+    },
+    "Focus history" : {
+
+    },
+    "force quitting apps" : {
+
+    },
+    "Forever" : {
+
+    },
+    "Forward" : {
+
+    },
+    "Full Screen" : {
+
+    },
+    "General" : {
+
+    },
+    "Go back to a window" : {
+
+    },
+    "Help" : {
+
+    },
+    "Hide" : {
+
+    },
+    "Hide a window or close the view" : {
+
+    },
+    "Hide Others" : {
+
+    },
+    "Hide This Window" : {
+
+    },
+    "Hide this window or exclude %@" : {
+
+    },
+    "History" : {
+
+    },
+    "How the windows are ordered" : {
+
+    },
+    "How to use it" : {
+
+    },
+    "In focus" : {
+
+    },
+    "Italic" : {
+
+    },
+    "Jump to Selection" : {
+
+    },
+    "Keep history" : {
+
+    },
+    "Keyboard shortcut" : {
+
+    },
+    "locking the screen" : {
+
+    },
+    "logging out" : {
+
+    },
+    "Login Items" : {
+
+    },
+    "Login Items & Extensions" : {
+
+    },
+    "Lost the thread? Click Amainar's icon in the menu bar to see every open window, most recent first." : {
+
+    },
+    "Lost the thread? Press %@ to see every open window, most recent first." : {
+
+    },
+    "macOS left secure keyboard input on after the screen was locked, which can stop global shortcuts like Amainar's from working. Lock your Mac (⌃⌘Q) and unlock it to clear it. Until then, click the menu bar icon." : {
+
+    },
+    "Many apps use %@, so it would stop working in them." : {
+
+    },
+    "Minimize" : {
+
+    },
+    "Minimize All" : {
+
+    },
+    "Minimized" : {
+
+    },
+    "Mission Control" : {
+
+    },
+    "moving between spaces" : {
+
+    },
+    "Needs Screen Recording permission." : {
+
+    },
+    "Never recorded" : {
+
+    },
+    "New" : {
+
+    },
+    "New Folder" : {
+
+    },
+    "New Tab" : {
+
+    },
+    "No history yet." : {
+
+    },
+    "No open windows" : {
+
+    },
+    "No shortcut set" : {
+
+    },
+    "No windows shown" : {
+
+    },
+    "Not focused since Amainar started" : {
+
+    },
+    "Nothing leaves this Mac." : {
+
+    },
+    "Nothing to show. Open some windows and come back." : {
+
+    },
+    "OK" : {
+
+    },
+    "On this desktop" : {
+
+    },
+    "Open" : {
+
+    },
+    "Open Amainar from the menu bar icon." : {
+
+    },
+    "Open at login" : {
+
+    },
+    "Open Setup" : {
+
+    },
+    "Open System Settings" : {
+
+    },
+    "Option" : {
+
+    },
+    "Optional. Without it, cards show app icons." : {
+
+    },
+    "Options" : {
+
+    },
+    "Order" : {
+
+    },
+    "Page Setup" : {
+
+    },
+    "Paste" : {
+
+    },
+    "Paste and Match Style" : {
+
+    },
+    "Permissions" : {
+
+    },
+    "Press %@ or click the menu bar icon." : {
+
+    },
+    "Press keys" : {
+
+    },
+    "Press the new keys, or Esc to cancel. Use at least three modifier keys, like %@, to avoid clashes with other shortcuts." : {
+
+    },
+    "Print" : {
+
+    },
+    "Privacy" : {
+
+    },
+    "Quit" : {
+
+    },
+    "Quit Amainar" : {
+
+    },
+    "recently opened" : {
+
+    },
+    "Records a new shortcut." : {
+
+    },
+    "Redo" : {
+
+    },
+    "Release notes" : {
+
+    },
+    "Reload" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove shortcut" : {
+
+    },
+    "Remove the selected app" : {
+
+    },
+    "Reopen Amainar" : {
+
+    },
+    "Report a bug" : {
+
+    },
+    "Required. Amainar can't see your windows without it." : {
+
+    },
+    "Restore Defaults" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save As" : {
+
+    },
+    "Screen Recording" : {
+
+    },
+    "screenshots" : {
+
+    },
+    "searching in Finder" : {
+
+    },
+    "Secure keyboard input is on" : {
+
+    },
+    "Select All" : {
+
+    },
+    "Set shortcut" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Settings…" : {
+
+    },
+    "Shift" : {
+
+    },
+    "Shortcut may be blocked by %@…" : {
+
+    },
+    "Shortcut not allowed" : {
+
+    },
+    "Show All" : {
+
+    },
+    "Show open windows" : {
+
+    },
+    "Show Open Windows" : {
+
+    },
+    "Show the last window you were in on each desktop first, whatever the order." : {
+
+    },
+    "Show window thumbnails" : {
+
+    },
+    "showing or hiding the Dock" : {
+
+    },
+    "Shows a preview of each window. Optional." : {
+
+    },
+    "Shows which window you're in and brings it back when you click it." : {
+
+    },
+    "Space" : {
+
+    },
+    "Spotlight" : {
+
+    },
+    "switching apps" : {
+
+    },
+    "Switching apps all day makes it easy to lose the thread. Amainar shows every open window and how long you spent in each, so you can go straight back." : {
+
+    },
+    "switching windows" : {
+
+    },
+    "Thumbnails are off. Allow Screen Recording to see a preview of each window." : {
+
+    },
+    "Try another, or press Esc to cancel." : {
+
+    },
+    "Try another, or press Esc to keep %@." : {
+
+    },
+    "Underline" : {
+
+    },
+    "Undo" : {
+
+    },
+    "Untitled window" : {
+
+    },
+    "Use a card's menu to hide or exclude it. Press Esc to close." : {
+
+    },
+    "Use default" : {
+
+    },
+    "Use Selection for Find" : {
+
+    },
+    "Use the default %@" : {
+
+    },
+    "Useful links" : {
+
+    },
+    "Version %@" : {
+
+    },
+    "Warning" : {
+
+    },
+    "Welcome to Amainar" : {
+
+    },
+    "Where were you?" : {
+
+    },
+    "Which windows you used and for how long. Kept only on this Mac." : {
+
+    },
+    "Window" : {
+
+    },
+    "Windows you hid. Choose one to show it again." : {
+
+    },
+    "with the most focus" : {
+
+    },
+    "Zoom In" : {
+
+    },
+    "Zoom Out" : {
+
+    }
+  },
+  "version" : "1.0"
+}

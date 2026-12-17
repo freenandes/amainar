@@ -1,8 +1,9 @@
+// swiftlint:disable file_length
+// Every user-facing string lives here, so this list of constants grows with the app.
 import Foundation
 
-/// The user-facing copy of the menu bar icon, the settings window, the onboarding window and their shared
-/// components, in one place and ready for a String Catalog. Words for shortcuts reserved by macOS and apps live
-/// with that list, in `ReservedShortcuts`.
+/// All of Amainar's user-facing copy, as `String(localized:)` so the build fills in Localizable.xcstrings.
+/// Info.plist strings stay in project.yml: macOS reads them from the bundle.
 enum Copy {
     /// "like ⌃⌥⌘": the modifiers Amainar recommends, also its default shortcut's.
     static let recommendedModifiers = "⌃⌥⌘"
@@ -19,6 +20,7 @@ enum Copy {
         static let accessibilityNeeded = String(localized: "Accessibility Needed…")
         static let settings = String(localized: "Settings…")
         static let quit = String(localized: "Quit Amainar")
+        static func shortcutBlocked(by app: String) -> String { String(localized: "Shortcut may be blocked by \(app)…") }
     }
 
     enum Settings {
@@ -75,6 +77,12 @@ enum Copy {
         static let buttonHint = String(localized: "Records a new shortcut.")
         static let warningLabel = String(localized: "Warning")
         static let errorLabel = String(localized: "Shortcut not allowed")
+        /// Spelled-out modifiers and keys: "Control-Option-Command-Space".
+        static let control = String(localized: "Control")
+        static let option = String(localized: "Option")
+        static let shift = String(localized: "Shift")
+        static let command = String(localized: "Command")
+        static let space = String(localized: "Space")
 
         // Accepted with a warning: the shortcut also appears in the menus of a running app.
         static func conflict(app: String, keys: String) -> String {
@@ -158,5 +166,130 @@ enum Copy {
         static let introWithoutShortcut = String(localized: "Lost the thread? Click Amainar's icon in the menu bar to see every open window, most recent first.")
         static let options = String(localized: "Options")
         static let done = String(localized: "Done")
+    }
+
+}
+
+/// The view of open windows, its cards and the app's other menus and alerts.
+extension Copy {
+    /// Apple's standard menu items: Amainar's own main menu, and the app shortcuts it won't take ("⌘P is Print
+    /// in most apps"). Its Quit item is `MenuBar.quit`.
+    enum MenuItems {
+        static let edit = String(localized: "Edit")
+        static let window = String(localized: "Window")
+        static let selectAll = String(localized: "Select All")
+        static let bold = String(localized: "Bold")
+        static let copy = String(localized: "Copy")
+        static let useSelectionForFind = String(localized: "Use Selection for Find")
+        static let find = String(localized: "Find")
+        static let findNext = String(localized: "Find Next")
+        static let findPrevious = String(localized: "Find Previous")
+        static let hide = String(localized: "Hide")
+        static let hideOthers = String(localized: "Hide Others")
+        static let italic = String(localized: "Italic")
+        static let jumpToSelection = String(localized: "Jump to Selection")
+        static let minimize = String(localized: "Minimize")
+        static let minimizeAll = String(localized: "Minimize All")
+        static let new = String(localized: "New")
+        static let newFolder = String(localized: "New Folder")
+        static let open = String(localized: "Open")
+        static let print = String(localized: "Print")
+        static let pageSetup = String(localized: "Page Setup")
+        static let quit = String(localized: "Quit")
+        static let reload = String(localized: "Reload")
+        static let save = String(localized: "Save")
+        static let duplicate = String(localized: "Duplicate")
+        static let saveAs = String(localized: "Save As")
+        static let newTab = String(localized: "New Tab")
+        static let underline = String(localized: "Underline")
+        static let paste = String(localized: "Paste")
+        static let pasteAndMatchStyle = String(localized: "Paste and Match Style")
+        static let close = String(localized: "Close")
+        static let closeAll = String(localized: "Close All")
+        static let cut = String(localized: "Cut")
+        static let undo = String(localized: "Undo")
+        static let redo = String(localized: "Redo")
+        static let settings = String(localized: "Settings")
+        static let cancel = String(localized: "Cancel")
+        static let help = String(localized: "Help")
+        static let back = String(localized: "Back")
+        static let forward = String(localized: "Forward")
+        static let zoomIn = String(localized: "Zoom In")
+        static let zoomOut = String(localized: "Zoom Out")
+        static let actualSize = String(localized: "Actual Size")
+        static let fullScreen = String(localized: "Full Screen")
+        static let emojiAndSymbols = String(localized: "Emoji & Symbols")
+    }
+
+    /// What macOS uses its own shortcuts for: completes "<keys> is used by macOS for …". Lowercase, except names.
+    enum SystemShortcuts {
+        static let switchingApps = String(localized: "switching apps")
+        static let switchingWindows = String(localized: "switching windows")
+        static let spotlight = String(localized: "Spotlight")
+        static let searchingInFinder = String(localized: "searching in Finder")
+        static let forceQuittingApps = String(localized: "force quitting apps")
+        static let lockingTheScreen = String(localized: "locking the screen")
+        static let loggingOut = String(localized: "logging out")
+        static let showingOrHidingTheDock = String(localized: "showing or hiding the Dock")
+        static let screenshots = String(localized: "screenshots")
+        static let missionControl = String(localized: "Mission Control")
+        static let appExpose = String(localized: "App Exposé")
+        static let movingBetweenSpaces = String(localized: "moving between spaces")
+    }
+
+    enum SecureInput {
+        static let title = String(localized: "Secure keyboard input is on")
+        static let ok = String(localized: "OK")
+        static let anotherApp = String(localized: "another app")
+        static let heldByLoginWindow = String(localized: "macOS left secure keyboard input on after the screen was locked, which can stop global shortcuts like Amainar's from working. Lock your Mac (⌃⌘Q) and unlock it to clear it. Until then, click the menu bar icon.")
+        static func heldBy(_ app: String) -> String {
+            String(localized: "\(app) has secure keyboard input on (a focused password field, or a setting like Terminal's Secure Keyboard Entry), which can stop global shortcuts from working. Until it's off, click the menu bar icon.")
+        }
+    }
+
+    /// The view of open windows.
+    enum Overlay {
+        static let title = String(localized: "Where were you?")
+        static let inFocusFirst = String(localized: "Currently in focus first")
+        static let inFocusFirstHelp = String(localized: "Show the last window you were in on each desktop first, whatever the order.")
+        static func closeHint(_ shortcut: String) -> String { String(localized: "\(shortcut) or esc to close") }
+        static let escToClose = String(localized: "esc to close")
+        static let settings = String(localized: "Settings")
+        static let settingsHelp = String(localized: "Amainar Settings (⌘,)")
+        static let order = String(localized: "Order")
+        static let orderHelp = String(localized: "How the windows are ordered")
+        static let noOpenWindows = String(localized: "No open windows")
+        static let noWindowsShown = String(localized: "No windows shown")
+        static let oneWindow = String(localized: "1 window")
+        static func windowsOrderedBy(_ count: Int) -> String { String(localized: "\(count) windows ordered by") }
+        // Complete "18 windows ordered by …".
+        static let recentlyOpened = String(localized: "recently opened")
+        static let mostFocus = String(localized: "with the most focus")
+        static let firstOpened = String(localized: "first opened")
+        static let nothingToShow = String(localized: "Nothing to show. Open some windows and come back.")
+        static func allHidden(_ count: Int) -> String {
+            String(localized: "Every open window is hidden. Choose one from “\(count) hidden” above to show it again.")
+        }
+        static func hidden(_ count: Int) -> String { String(localized: "\(count) hidden") }
+        static let showAll = String(localized: "Show All")
+        static let hiddenHelp = String(localized: "Windows you hid. Choose one to show it again.")
+        static let openSetup = String(localized: "Open Setup")
+        static let thumbnailsOff = String(localized: "Thumbnails are off. Allow Screen Recording to see a preview of each window.")
+    }
+
+    enum Card {
+        static let hide = String(localized: "Hide This Window")
+        static func alwaysExclude(_ app: String) -> String { String(localized: "Always Exclude \(app)") }
+        static func actionsHelp(_ app: String) -> String { String(localized: "Hide this window or exclude \(app)") }
+        static let inFocus = String(localized: "In focus")
+        static func seconds(_ seconds: Int) -> String { String(localized: "\(seconds) s") }
+        static func minutes(_ minutes: Int) -> String { String(localized: "\(minutes) min") }
+        static func hours(_ hours: Int) -> String { String(localized: "\(hours) h") }
+        static func hoursAndMinutes(_ hours: Int, _ minutes: Int) -> String { String(localized: "\(hours) h \(minutes) min") }
+        static func focus(_ duration: String) -> String { String(localized: "\(duration) of focus") }
+        static let notFocused = String(localized: "Not focused since Amainar started")
+        static let untitled = String(localized: "Untitled window")
+        static let minimized = String(localized: "Minimized")
+        static let onThisDesktop = String(localized: "On this desktop")
     }
 }

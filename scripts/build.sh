@@ -24,9 +24,15 @@ signed=(-derivedDataPath build -allowProvisioningUpdates CODE_SIGN_INJECT_BASE_E
 lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 forget_adhoc() { "$lsregister" -u "$PWD/build/adhoc/Build/Products/Debug/Amainar.app" 2>/dev/null || true; }
 
+# Xcode fills in the String Catalog as it builds; xcodebuild doesn't, so add Copy.swift's new strings here.
+sync_strings() {
+  xcrun xcstringstool sync Amainar/Resources/Localizable.xcstrings \
+    --stringsdata "$1"/Build/Intermediates.noindex/Amainar.build/Debug/Amainar.build/Objects-normal/*/*.stringsdata
+}
+
 case "${1:-}" in
-  --adhoc) trap forget_adhoc EXIT; xcodebuild "${common[@]}" "${adhoc[@]}" build ;;
-  --test)  trap forget_adhoc EXIT; xcodebuild "${common[@]}" "${adhoc[@]}" test ;;
+  --adhoc) trap forget_adhoc EXIT; xcodebuild "${common[@]}" "${adhoc[@]}" build; sync_strings build/adhoc ;;
+  --test)  trap forget_adhoc EXIT; xcodebuild "${common[@]}" "${adhoc[@]}" test; sync_strings build/adhoc ;;
   --analyze)
     # The analyzer needs every file in the log: a clean build, tests included.
     trap forget_adhoc EXIT
@@ -36,5 +42,6 @@ case "${1:-}" in
     scripts/analyzed.sh --record ;;
   *)
     [[ -f Local.xcconfig ]] || { echo "Put your Apple team ID in Local.xcconfig: see README › Building." >&2; exit 1; }
-    xcodebuild "${common[@]}" "${signed[@]}" build ;;
+    xcodebuild "${common[@]}" "${signed[@]}" build
+    sync_strings build ;;
 esac

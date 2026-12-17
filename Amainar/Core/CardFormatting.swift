@@ -5,31 +5,31 @@ enum CardFormatting {
     /// "45 s", "12 min", "1 h 5 min", "2 h".
     static func focusDuration(_ seconds: TimeInterval) -> String {
         let total = Int(max(0, seconds).rounded(.down))
-        if total < 60 { return "\(total) s" }
+        if total < 60 { return Copy.Card.seconds(total) }
         let minutes = total / 60
-        if minutes < 60 { return "\(minutes) min" }
+        if minutes < 60 { return Copy.Card.minutes(minutes) }
         let hours = minutes / 60
         let rest = minutes % 60
-        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
+        return rest == 0 ? Copy.Card.hours(hours) : Copy.Card.hoursAndMinutes(hours, rest)
     }
 
     /// Footer line: "12 min of focus".
     static func focusSummary(_ focus: WindowFocus?) -> String {
-        guard let focus else { return "Not focused since Amainar started" }
-        return "\(focusDuration(focus.total)) of focus"
+        guard let focus else { return Copy.Card.notFocused }
+        return Copy.Card.focus(focusDuration(focus.total))
     }
 
     /// The window's title, or "Untitled window" (the card names the app right above it).
     static func title(_ title: String) -> String {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Untitled window" : trimmed
+        return trimmed.isEmpty ? Copy.Card.untitled : trimmed
     }
 
     /// The label on the thumbnail: "Minimized", or "On this desktop" for windows you can see without switching
     /// desktops. Windows on other desktops have none.
     static func badge(isMinimized: Bool, isOnOtherDesktop: Bool) -> String? {
-        if isMinimized { return "Minimized" }
-        return isOnOtherDesktop ? nil : "On this desktop"
+        if isMinimized { return Copy.Card.minimized }
+        return isOnOtherDesktop ? nil : Copy.Card.onThisDesktop
     }
 
     /// A window as a menu item, like its card: "Google Chrome — Inbox", on one line, long titles ending in "…".

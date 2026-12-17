@@ -7,7 +7,7 @@ A small, simple codebase is a feature. README.md covers what the app does, build
 ## Language
 
 - Reply in the language the user writes in. Code, comments, commit messages and instruction files in English.
-- UI text, docs and comments in American English (color, recognize). No localization.
+- UI text, docs and comments in American English (color, recognize). UI text lives only in `Copy.swift` as `String(localized:)`; builds add it to `Localizable.xcstrings`. English only for now.
 
 ## Product and privacy (no tool enforces these)
 
