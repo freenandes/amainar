@@ -62,9 +62,12 @@ struct WindowCardView: View {
         Menu { actions } label: {
             Image(systemName: "chevron.up.chevron.down")
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
-                .background(.thickMaterial, in: Circle()) // dark, like the view, so it stands out on any thumbnail
+                // Like the system's buttons over photos: the dark fill shows on light thumbnails, the light rim on dark ones.
+                .background(.thickMaterial, in: Circle())
+                .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 1))
+                .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
                 .contentShape(Circle())
         }
         .menuStyle(.button)
