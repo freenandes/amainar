@@ -21,7 +21,7 @@ jobs:
     # Same SwiftLint version as `brew install swiftlint` gave locally; bump both together.
     container: ghcr.io/realm/swiftlint:0.65.1
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: sh scripts/check.sh
 
   # Any copy-pasted block of 50+ tokens in the app fails the PR. CI only, so contributors don't need Node.
@@ -29,8 +29,8 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npx --yes jscpd@5.4.3 --min-tokens 50 --format swift --exit-code 1 --reporters console Amainar
