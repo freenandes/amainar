@@ -51,4 +51,4 @@ A small, simple codebase is a feature. README.md covers what the app does, build
 - Commit or push only when asked. Open the pull request with `gh pr create` (what, why, how tested); the user merges.
 - Before a pull request that changes Swift, run `scripts/build.sh --analyze` in the background and fix what it reports.
 - Don't edit `.swiftlint.yml`, `scripts/check.sh`, `.claude/settings.json`, hooks or CI config unless asked, never through the shell.
-- Keep CI cheap: no macOS job per pull request, no new workflows without asking.
+- Keep CI fast: no macOS job per pull request, no new workflows without asking.

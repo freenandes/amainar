@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Claude Code PreToolUse hook (Bash): `gh pr create` waits until SwiftLint's analyzer has passed on the code as it
-# is now, when the branch changes Swift code. CI runs the analyzer only weekly (macOS minutes cost 10× on a
-# private repo), so each pull request gets it here. Exit 2 blocks the command and tells Claude what to do.
+# is now, when the branch changes Swift code. CI runs the analyzer only weekly (a clean macOS build
+# takes a few minutes), so each pull request gets it here. Exit 2 blocks the command and tells Claude what to do.
 setopt extendedglob
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 command=$(jq -r '.tool_input.command // empty')
