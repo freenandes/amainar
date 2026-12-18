@@ -82,7 +82,7 @@ scripts/check.sh           # budgets and SwiftLint in a few seconds: before sayi
 
 [`scripts/check.sh`](scripts/check.sh) keeps Amainar small: budgets for lines of Swift, packages, docs and `swiftlint:disable` comments (they only go down), then SwiftLint ([`.swiftlint.yml`](.swiftlint.yml)) on files, types and functions. `brew install swiftlint`, then `git config core.hooksPath .githooks` once per clone to run it before every commit.
 
-CI stays fast: every pull request that touches code or docs gets `scripts/check.sh` on Linux, then [jscpd](https://github.com/kucherenko/jscpd), which fails on any duplicated block of 50+ tokens in `Amainar/`, in about a minute. The analyzer needs a clean macOS build, which takes a few minutes, so it runs on your Mac before each pull request (`scripts/build.sh --analyze`; Claude Code runs it, or reminds you), and in CI only weekly on `main` when Swift changed, or on demand from the Actions tab. The details are in [AGENTS.md](AGENTS.md#git-and-ci).
+CI stays fast: every pull request gets `scripts/check.sh` on Linux, then [jscpd](https://github.com/kucherenko/jscpd), which fails on any duplicated block of 50+ tokens in `Amainar/`, in about a minute. The analyzer needs a clean macOS build, which takes a few minutes, so it runs on your Mac before each pull request (`scripts/build.sh --analyze`; Claude Code runs it, or reminds you), and in CI only weekly on `main` when Swift changed, or on demand from the Actions tab. The details are in [AGENTS.md](AGENTS.md#git-and-ci).
 
 The Xcode project is generated from `project.yml` on every build and isn't in git: change `project.yml`, never `Amainar.xcodeproj`. To work in Xcode, run `xcodegen generate` and open `Amainar.xcodeproj`.
 
