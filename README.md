@@ -4,7 +4,7 @@ A small macOS menu bar app for picking up where you left off. Amainar is Portugu
 
 Switching between apps all day makes it easy to lose the thread. The objective is for this app to help you take a break and focus on your pause and return back to work with a controlled view of what you need to get back to. Press a shortcut and Amainar shows every open window at once, with how long you spent in each and the last one you were in on each desktop set apart. Click a window to go straight back to it.
 
-Amainar was built, mostly, with AI code gen. tools and reviewed by humans. As long as I'm the owner of the repo, the effort will be to minimize slop as much as possible and produce a clean architecture and design. If you're an expert in Swift, and like the concept or even use the app out of need, I kindly ask for your contribution to help point this project to the right direction, however minimal it is.
+Amainar was built, mostly, with AI code gen. tools and reviewed by humans. As long as I'm the owner of the repo, the effort will be to minimize slop as much as possible and produce a clean architecture and design. If you're an expert in Swift, and like the concept or even use the app out of need, I kindly ask for your contribution to help point this project to the right direction, however minimal it is — thank you.
 
 Everything stays on your Mac. Amainar makes no network connections.
 
@@ -82,7 +82,7 @@ scripts/check.sh           # budgets and SwiftLint in a few seconds: before sayi
 
 [`scripts/check.sh`](scripts/check.sh) keeps Amainar small: budgets for lines of Swift, packages, docs and `swiftlint:disable` comments (they only go down), then SwiftLint ([`.swiftlint.yml`](.swiftlint.yml)) on files, types and functions. `brew install swiftlint`, then `git config core.hooksPath .githooks` once per clone to run it before every commit.
 
-CI stays fast: every pull request that touches code or docs gets `scripts/check.sh` on Linux, then [jscpd](https://github.com/kucherenko/jscpd), which fails on any duplicated block of 50+ tokens in `Amainar/`, in about a minute. The analyzer needs a clean macOS build, which takes a few minutes, so it runs on your Mac before each pull request (`scripts/build.sh --analyze`; Claude Code runs it, or reminds you), and in CI only weekly on `main` when Swift changed, or on demand from the Actions tab. The details are in [AGENTS.md](AGENTS.md#git-and-ci).
+CI stays fast: every pull request gets `scripts/check.sh` on Linux, then [jscpd](https://github.com/kucherenko/jscpd), which fails on any duplicated block of 50+ tokens in `Amainar/`, in about a minute. The analyzer needs a clean macOS build, which takes a few minutes, so it runs on your Mac before each pull request (`scripts/build.sh --analyze`; Claude Code runs it, or reminds you), and in CI only weekly on `main` when Swift changed, or on demand from the Actions tab. The details are in [AGENTS.md](AGENTS.md#git-and-ci).
 
 The Xcode project is generated from `project.yml` on every build and isn't in git: change `project.yml`, never `Amainar.xcodeproj`. To work in Xcode, run `xcodegen generate` and open `Amainar.xcodeproj`.
 

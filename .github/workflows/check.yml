@@ -1,21 +1,13 @@
 name: Check
 
-# Every pull request that touches what scripts/check.sh covers: its budgets, then `swiftlint lint --strict`,
+# Every pull request, with no path filter: the ruleset on main requires these jobs, and a skipped workflow
+# would leave them pending forever. scripts/check.sh runs its budgets, then `swiftlint lint --strict`,
 # then jscpd for duplicated code, on Linux, in about a minute. The analyzer needs a clean macOS build, which
 # takes a few minutes, so it doesn't run here: agents run `scripts/build.sh --analyze` before opening a PR
 # (AGENTS.md), and swiftlint-analyze.yml runs it weekly as a safety net.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - "**.swift"
-      - ".swiftlint.yml"
-      - "project.yml"
-      - "CLAUDE.md"
-      - "AGENTS.md"
-      - "README.md"
-      - "scripts/check.sh"
-      - ".github/workflows/check.yml"
 
 # A newer push to the same PR cancels the run it replaces.
 concurrency:
