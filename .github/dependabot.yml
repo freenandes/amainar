@@ -1,0 +1,11 @@
+# Monthly pull requests, grouped into one, that bump the actions the workflows use. Only GitHub Actions: the
+# app has no packages.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
