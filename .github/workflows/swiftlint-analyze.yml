@@ -1,7 +1,7 @@
 name: SwiftLint analyzer
 
-# Safety net for the analyzer rules (unused code and imports), which need a clean macOS build: macOS minutes
-# count 10× on a private repo, so this runs weekly on main, only if Swift code changed that week, and on
+# Safety net for the analyzer rules (unused code and imports), which need a clean macOS build of a few
+# minutes, so this runs weekly on main, only if Swift code changed that week, and on
 # demand (Actions › SwiftLint analyzer › Run workflow). Before each PR, agents run the same check locally:
 # `scripts/build.sh --analyze` (AGENTS.md).
 on:
@@ -11,7 +11,7 @@ on:
 
 jobs:
   changed:
-    # A Linux job decides, so a quiet week costs no macOS minutes.
+    # A Linux job decides, so a quiet week starts no macOS runner.
     runs-on: ubuntu-latest
     outputs:
       swift: ${{ steps.check.outputs.swift }}
