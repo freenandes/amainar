@@ -62,6 +62,12 @@ Requirements: macOS 14 or later, Xcode 16 or later (Swift 6), [XcodeGen](https:/
 
 3. Open `build/Build/Products/Debug/Amainar.app` and grant the permissions.
 
+To review the welcome window after setup, quit Amainar and open it with an argument that lasts for that launch only, so your setup stays finished:
+
+```bash
+open build/Build/Products/Debug/Amainar.app --args -hasCompletedOnboarding NO
+```
+
 Other modes:
 
 ```bash
