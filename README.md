@@ -4,7 +4,7 @@ A small macOS menu bar app for picking up where you left off. Amainar is Portugu
 
 Switching between apps all day makes it easy to lose the thread. The objective is for this app to help you take a break and focus on your pause and return back to work with a controlled view of what you need to get back to. Press a shortcut and Amainar shows every open window at once, with how long you spent in each and the last one you were in on each desktop set apart. Click a window to go straight back to it.
 
-Amainar was built, mostly, with AI code gen. tools and reviewed by humans. As long as I'm the owner of the repo, the effort will be to minimize slop as much as possible and produce a clean architecture and design. If you're an expert in Swift, and like the concept or even use the app out of need, I kindly ask for your contribution to help point this project to the right direction, however minimal it is.
+Amainar was built, mostly, with AI code gen. tools and reviewed by humans. As long as I'm the owner of the repo, the effort will be to minimize slop as much as possible and produce a clean architecture and design. If you're an expert in Swift, and like the concept or even use the app out of need, I kindly ask for your contribution to help point this project to the right direction, however minimal it is — thank you.
 
 Everything stays on your Mac. Amainar makes no network connections.
 
