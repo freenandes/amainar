@@ -35,7 +35,7 @@ A small, simple codebase is a feature. README.md covers what the app does, build
 
 ## Verifying
 
-- After every change: `scripts/build.sh --test`, `scripts/build.sh`, then `scripts/check.sh`. Fix the code, not the budgets.
+- After every change: `scripts/build.sh --test`, `scripts/build.sh`, then `scripts/check.sh`. Fix the code, not the budgets. Without Xcode (e.g. a Linux cloud agent), run only `scripts/check.sh` and say the build, tests and analyzer didn't run.
 - Launch Amainar when development needs it, but ask the user first each time. Then quit only its pid (`pgrep -f 'build/Build/Products/Debug/Amainar.app'`) and `open` that app.
 - Tests never disturb the desktop: windows through `TestWindows` or `Foreground`, no sound; render layouts to PNG.
 - Tests share the app's UserDefaults domain: use test-only keys or a suite and clean up; never touch `KeyboardShortcuts_togglePause`.
