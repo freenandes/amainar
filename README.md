@@ -8,6 +8,8 @@ Amainar was built, mostly, with AI code gen. tools and reviewed by humans. As lo
 
 Everything stays on your Mac. Amainar makes no network connections.
 
+**No download yet:** the first notarized release comes with v0.1 ([#19](https://github.com/freenandes/amainar/issues/19)). Until then, [build it from source](#building).
+
 ## What it does
 
 - **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**) or click the menu bar icon. A full-screen view shows one card per open window.
