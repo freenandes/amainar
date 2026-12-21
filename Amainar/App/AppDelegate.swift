@@ -37,9 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         AX.limitWaitingForHungApps()
 
-        let isExcluded: (String?) -> Bool = { [settings] bundleID in
-            settings.exclusions.isExcluded(bundleID: bundleID)
-        }
+        let isExcluded: (String?) -> Bool = { [settings] in settings.exclusions.isExcluded(bundleID: $0) }
         tracker.shouldIgnore = isExcluded
         catalog.shouldIgnore = isExcluded
         let privateWindows = PrivateWindows(registry: registry) { [settings] in settings.excludesPrivateWindows }
@@ -55,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tracker.start()
         Task { await tracker.history.removeOldFields() }
         startHistoryRetention()
+        UpdateCheck.shared.start()
         catalog.startLearningWindows()
         overlay.onDismiss = { [weak self] in
             guard let self else { return }

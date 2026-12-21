@@ -7,7 +7,7 @@ import Foundation
 enum Copy {
     /// "like ⌃⌥⌘": the modifiers Amainar recommends, also its default shortcut's.
     static let recommendedModifiers = "⌃⌥⌘"
-    static let nothingLeaves = String(localized: "Nothing leaves this Mac.")
+    static let nothingLeaves = String(localized: "Your windows and history stay on this Mac.")
 
     /// "Show open windows" names Amainar's main action everywhere: title case in menus, sentence case in rows.
     enum MenuBar {
@@ -238,6 +238,15 @@ extension Copy {
         static let missionControl = String(localized: "Mission Control")
         static let appExpose = String(localized: "App Exposé")
         static let movingBetweenSpaces = String(localized: "moving between spaces")
+    }
+
+    enum Updates {
+        static let title = String(localized: "Check for updates")
+        static let caption = String(localized: "Once a day, Amainar asks GitHub for the latest version number. Nothing about your windows or history is sent.")
+        static func menuItem(_ version: String) -> String { String(localized: "Version \(version) Available…") }
+        static func tooltip(_ version: String) -> String { String(localized: "Amainar \(version) is available — right-click to get it") }
+        /// What VoiceOver says for the menu bar icon.
+        static let iconName = String(localized: "Amainar, new version available")
     }
 
     enum SecureInput {

@@ -122,6 +122,9 @@
     "Amainar — click to show open windows, right-click for options" : {
 
     },
+    "Amainar %@ is available — right-click to get it" : {
+
+    },
     "Amainar can't see your windows." : {
 
     },
@@ -146,6 +149,9 @@
     "Amainar, Accessibility needed" : {
 
     },
+    "Amainar, new version available" : {
+
+    },
     "another app" : {
 
     },
@@ -162,6 +168,9 @@
 
     },
     "Cancel" : {
+
+    },
+    "Check for updates" : {
 
     },
     "Choose Other App…" : {
@@ -371,9 +380,6 @@
     "Not focused since Amainar started" : {
 
     },
-    "Nothing leaves this Mac." : {
-
-    },
     "Nothing open. A clean slate." : {
 
     },
@@ -381,6 +387,9 @@
 
     },
     "On this desktop" : {
+
+    },
+    "Once a day, Amainar asks GitHub for the latest version number. Nothing about your windows or history is sent." : {
 
     },
     "Open" : {
@@ -608,6 +617,9 @@
     "Version %@" : {
 
     },
+    "Version %@ Available…" : {
+
+    },
     "Warning" : {
 
     },
@@ -630,6 +642,9 @@
 
     },
     "You've hidden your only window from this view." : {
+
+    },
+    "Your windows and history stay on this Mac." : {
 
     },
     "Zoom In" : {

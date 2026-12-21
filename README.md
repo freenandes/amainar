@@ -14,7 +14,7 @@ Amainar was built, mostly, with AI code gen. tools and reviewed by humans. As lo
 
 If you're an expert in Swift, and like the concept or even use the app out of need, I kindly ask for your [contribution](#contributing) to help point this project to the right direction. However minimal that contribution may be — thank you.
 
-Everything stays on your Mac. Amainar makes no network connections.
+Your windows and history never leave your Mac. Amainar makes no network connections unless you turn on **Check for updates**: then it asks GitHub for the latest version number once a day. GitHub sees your IP address and nothing else about you.
 
 ## What it does (features)
 
@@ -35,7 +35,7 @@ Everything stays on your Mac. Amainar makes no network connections.
 2. Open Amainar. The first time, macOS won't open it: close the message, without moving Amainar to the Trash.
 3. In **System Settings › Privacy & Security**, scroll down to **Security**, click **Open Anyway** next to Amainar and confirm with your password or Touch ID.
 
-macOS asks because Amainar isn't notarized, which takes a paid Apple Developer membership. It is signed by its developer, so your permissions carry over when you update: quit Amainar, replace it in Applications and, if macOS asks again, allow it the same way. Or [build it from source](#building).
+macOS asks because Amainar isn't notarized, which takes a paid Apple Developer membership. It is signed by its developer, so your permissions carry over when you update: quit Amainar, replace it in Applications and, if macOS asks again, allow it the same way. With **Check for updates** on, a dot on the menu bar icon means there's a new version to download. Or [build it from source](#building).
 
 ## Using it
 
@@ -46,7 +46,7 @@ On first launch, Amainar asks for two permissions and explains why:
 | **Accessibility** | See which window has focus, read titles and raise the window you click. | Amainar can't work. |
 | **Screen Recording** | Draw thumbnails, kept in memory only. Takes effect once Amainar reopens. | Cards show the app icon. |
 
-- **Left-click** the menu bar icon to open the view; **right-click** it for the menu and **Settings**: open at login, thumbnails, the shortcut, the "Never recorded" list, history.
+- **Left-click** the menu bar icon to open the view; **right-click** it for the menu and **Settings**: open at login, update checks, thumbnails, the shortcut, the "Never recorded" list, history.
 - **Changing the shortcut:** Apple's standard shortcuts and macOS's own are refused. One that a running app shows in its menus is saved with a warning, since Amainar's wins.
 - **The screen-recording indicator** flashes when Amainar captures thumbnails, only as the view opens. Turn thumbnails off to avoid it.
 
@@ -55,7 +55,7 @@ On first launch, Amainar asks for two permissions and explains why:
 | What | Where | Notes |
 |---|---|---|
 | Focus history | `~/Library/Application Support/Amainar/focus-log.jsonl` | Per focus period: the app's bundle ID, a window ID that's new at each launch, start and end. Never titles, file names or paths. Kept a week by default; **Delete History…** in Settings › Privacy. |
-| Settings | `defaults read dev.amainar.Amainar` | Shortcut, exclusions, thumbnails, history retention, card order, last Settings pane. |
+| Settings | `defaults read dev.amainar.Amainar` | Shortcut, exclusions, thumbnails, history retention, card order, last Settings pane, last update check and its result. |
 | Thumbnails | Memory only | Gone when Amainar quits. |
 
 ## Building

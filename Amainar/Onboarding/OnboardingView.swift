@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Welcome, permissions, the shortcut and Open at login: the same components as Settings.
+/// Welcome, permissions, the shortcut, Open at login and update checks: the same components as Settings.
 struct OnboardingView: View {
     var onDone: () -> Void
 
@@ -16,6 +16,7 @@ struct OnboardingView: View {
                 Section(Copy.Onboarding.options) {
                     ShortcutRows(showsRemove: false)
                     OpenAtLoginRow()
+                    CheckForUpdatesRow()
                 }
             }
             .formStyle(.grouped)

@@ -1,7 +1,7 @@
 import AppKit
 
 /// Menu bar icon. Left-click shows open windows; right-click (or ⌃/⌥-click) shows the menu. While Accessibility is
-/// missing, a dot on the icon, its tooltip and a menu item say so, and follow the permission as it changes.
+/// missing, or a new version is out (`UpdateCheck`), a dot on the icon, its tooltip and a menu item say so.
 @MainActor
 final class StatusItemController: NSObject, NSMenuDelegate {
     struct Actions {
@@ -13,6 +13,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let actions: Actions
     private let icon = NSImage(named: "MenuBarIcon")
     private lazy var iconNeedingAccessibility = icon.map { Self.withDot($0) }
+    private lazy var iconWithUpdate = icon.map { Self.withDot($0) }
     /// Accessibility Needed… while the menu is open.
     private weak var accessibilityItem: NSMenuItem?
 
@@ -23,21 +24,30 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         icon?.accessibilityDescription = Copy.MenuBar.name
         iconNeedingAccessibility?.accessibilityDescription = Copy.MenuBar.nameNeedingAccessibility
+        iconWithUpdate?.accessibilityDescription = Copy.Updates.iconName
         if let button = statusItem.button {
             button.target = self
             button.action = #selector(buttonClicked)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
-        observeAccessibility()
+        observeStatus()
     }
 
-    private func observeAccessibility() {
+    /// One dot for both: Accessibility comes first, since Amainar can't work without it.
+    private func observeStatus() {
         withObservationTracking {
-            let missing = PermissionStatus.shared.accessibility != .allowed
-            statusItem.button?.image = missing ? iconNeedingAccessibility : icon
-            statusItem.button?.toolTip = missing ? Copy.MenuBar.tooltipNeedingAccessibility : Copy.MenuBar.tooltip
+            let newVersion = UpdateCheck.shared.newVersion
+            let (image, toolTip) = if PermissionStatus.shared.accessibility != .allowed {
+                (iconNeedingAccessibility, Copy.MenuBar.tooltipNeedingAccessibility)
+            } else if let newVersion {
+                (iconWithUpdate, Copy.Updates.tooltip(newVersion))
+            } else {
+                (icon, Copy.MenuBar.tooltip)
+            }
+            statusItem.button?.image = image
+            statusItem.button?.toolTip = toolTip
         } onChange: { [weak self] in
-            Task { @MainActor in self?.observeAccessibility() }
+            Task { @MainActor in self?.observeStatus() }
         }
     }
 
@@ -128,6 +138,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             accessibilityItem = accessibility
             menu.addItem(accessibility)
         }
+        if let newVersion = UpdateCheck.shared.newVersion {
+            menu.addItem(item(Copy.Updates.menuItem(newVersion), #selector(updateItem), symbol: "arrow.down.circle"))
+        }
         menu.addItem(item(Copy.MenuBar.settings, #selector(settingsItem), symbol: "gear", key: ","))
 
         menu.addItem(.separator())
@@ -147,6 +160,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     @objc private func pauseItem() { actions.pause() }
+    @objc private func updateItem() { NSWorkspace.shared.open(AboutLinks.latestRelease) }
 
     @objc private func secureInputItem() {
         guard let holder = SecureInput.currentHolder() else { return }
