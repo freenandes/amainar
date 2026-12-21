@@ -77,7 +77,7 @@ Other modes:
 ```bash
 scripts/build.sh --test    # run the unit tests (ad-hoc signed, separate build folder)
 scripts/build.sh --adhoc   # compile check only
-scripts/build.sh --analyze # clean build, then SwiftLint's analyzer (unused code): before each pull request
+scripts/build.sh --analyze # clean build that fails on warnings, then SwiftLint's analyzer (unused code): before each pull request
 scripts/analyzed.sh        # did the analyzer pass on the code as it is now?
 scripts/check.sh           # budgets and SwiftLint in a few seconds: before saying something is done
 ```
