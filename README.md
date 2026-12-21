@@ -1,8 +1,12 @@
+<p align="center"><img src=".github/readme/icon.png" width="64" height="64" align="middle" alt="">&nbsp;&nbsp;Take a moment. Breathe.</p>
+
 # Amainar
 
 It's a small macOS menu bar app for picking up where you left off. Amainar is Portuguese sailing lingo for putting the sails down, meaning, to calm down and pay attention to your surroundings — the objective for us users.
 
 Switching between apps all day makes it easy to lose the thread. This should help you take a break and focus on a pause and make it easy to return back to work. Open Amainar to show every open window at once. Each window should come with helpful details like how long you spent in each window, the last one you were in on each desktop, and more features to come [Amainar roadmap](https://github.com/users/freenandes/projects/2/views/1). Click on a window to go straight back to it and resume work.
+
+![Opening Amainar from the menu bar, sorting the window cards and clicking one to go back to that window](.github/readme/preview.gif)
 
 ## Important notes
 
@@ -22,6 +26,8 @@ Everything stays on your Mac. Amainar makes no network connections.
 - **Focus history** is recorded in the background and pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
 - **Private by default.** Keychain Access, Passwords and Amainar itself are never recorded or shown. Add your password manager, private browsers and any other app in Settings or from a card: **Amainar doesn't guess which apps are private.**
 - **Incognito windows are left out** in Chrome, Edge, Brave and other Chromium browsers, which Amainar asks (Automation permission). Safari and Firefox don't say which windows are private: hide one from its card, or exclude the browser.
+
+![Amainar's Settings: General, Privacy and About](.github/readme/settings.png)
 
 ## Installing
 
