@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 
-/// User settings persisted in UserDefaults.
 @Observable
 @MainActor
 final class SettingsStore {
@@ -32,7 +31,6 @@ final class SettingsStore {
         didSet { defaults.set(windowOrder.rawValue, forKey: Self.windowOrderKey) }
     }
 
-    /// How long focus history is kept.
     var historyRetention: HistoryRetention {
         didSet {
             defaults.set(historyRetention.rawValue, forKey: Self.retentionKey)

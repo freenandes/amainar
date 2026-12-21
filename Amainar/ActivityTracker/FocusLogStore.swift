@@ -72,7 +72,6 @@ actor FocusLogStore {
         try write(readAll())
     }
 
-    /// Whether the log has at least one entry.
     func hasEntries() throws -> Bool {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return false }
         return try !readAll().isEmpty

@@ -1,13 +1,13 @@
 # AGENTS.md
 
 Amainar is a minimalist macOS menu bar app: pause, see every open window with what you were doing there, go back.
-A small, simple codebase is a feature. README.md covers what the app does, building it and its gotchas.
+A small, simple codebase is a feature.
 `CLAUDE.md` only points here: keep agent instructions in this file.
 
 ## Language
 
 - Reply in the language the user writes in. Code, comments, commit messages and instruction files in English.
-- UI text, docs and comments in American English (color, recognize). UI text lives only in `Copy.swift` as `String(localized:)`; builds add it to `Localizable.xcstrings`. English only for now.
+- UI text, docs and comments in American English (color, recognize). English only for now.
 
 ## Product and privacy (no tool enforces these)
 
@@ -21,17 +21,21 @@ A small, simple codebase is a feature. README.md covers what the app does, build
 - Exclusions stay editable and "Delete History…" stays reachable in Settings › Privacy.
 - Don't recognize private browser windows by title: too fragile across browsers and languages.
 - Sign with the team in the git-ignored `Local.xcconfig`, never ad hoc; keep the hardened runtime on and `get-task-allow` out.
-- Set the Accessibility timeout on the system-wide element (`AX.limitWaitingForHungApps()`), not on an app element.
 
 ## Code
 
 - Plain SwiftUI views and a few `@Observable` models; AppKit only where SwiftUI can't (panel, menu bar, windows).
-- Native macOS components first. No packages: Apple's frameworks only.
-- No protocol without two real conformers today. No single-use helpers, no comments that restate the code.
-- Before adding code, look for existing code that does the same thing and reuse it. Make the smallest diff that solves the problem; deleting code is a valid solution. No new docs files.
+- Native macOS components first.
+- No protocol without two real conformers today. No single-use helpers.
+- Before adding code, look for existing code that does the same thing and reuse it. Make the smallest diff that solves the problem; deleting code is a valid solution.
 - Put pure logic in `Core/` and unit-test it.
 - Never block the main thread. Resize windows through `animator()`, never `setFrame(_:display:animate:)`.
 - Destructive confirmations go through `Confirmation`: Cancel is the default button, by the user's choice.
+
+## Docs and comments
+
+- One home per fact. A comment says why the code is the way it is (a macOS quirk, a rejected option, a privacy reason), never what it does. This file holds rules an agent would get wrong that no check catches. README.md is for people: what Amainar does, building it, what it stores and what follows from these rules; it links here instead of repeating them. No new docs files.
+- `scripts/check.sh` caps comment lines and the words in these docs. Stay well under the caps: before adding, cut what a check enforces, the code shows or another file already says.
 
 ## Verifying
 

@@ -51,7 +51,6 @@ final class FocusHistory {
         }
     }
 
-    /// Whether any focus period has been recorded (and kept).
     func hasEntries() async -> Bool {
         if !intervals.isEmpty { return true }
         return (try? await store.hasEntries()) ?? false

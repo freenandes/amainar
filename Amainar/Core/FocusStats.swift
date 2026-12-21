@@ -1,9 +1,7 @@
 import Foundation
 
-/// Aggregated focus for one window.
 struct WindowFocus: Equatable, Sendable {
     var total: TimeInterval
-    /// When you were last in the window.
     var lastFocus: Date
     /// When Amainar first recorded you in it: as close as Amainar gets to when the window was opened.
     var firstFocus: Date
