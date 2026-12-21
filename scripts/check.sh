@@ -49,19 +49,21 @@ for package in $packages; do
   esac
 done
 
+over_cap="If nothing can go and the addition matters, stop and ask the maintainer to raise the cap: never leave it out quietly."
+
 comment_lines=$(find Amainar -name '*.swift' -exec cat {} + | awk '{ sub(/^[ \t]+/, "") } /^\/\// { n++ } END { print n + 0 }')
 [ "$comment_lines" -le "$MAX_COMMENT_LINES" ] ||
-  fail "Budget: $comment_lines comment lines in Amainar/ > $MAX_COMMENT_LINES. A comment says why the code is the way it is: delete the ones that say what it does."
+  fail "Budget: $comment_lines comment lines in Amainar/ > $MAX_COMMENT_LINES. A comment says why the code is the way it is: delete the ones that say what it does. $over_cap"
 
 agent_doc_lines=$(awk 'END { print NR }' CLAUDE.md AGENTS.md)
 agent_doc_words=$(cat CLAUDE.md AGENTS.md | wc -w | tr -d ' ')
 [ "$agent_doc_lines" -le "$MAX_AGENT_DOC_LINES" ] && [ "$agent_doc_words" -le "$MAX_AGENT_DOC_WORDS" ] ||
-  fail "Budget: CLAUDE.md + AGENTS.md have $agent_doc_lines lines and $agent_doc_words words (max $MAX_AGENT_DOC_LINES and $MAX_AGENT_DOC_WORDS). Every agent session loads them: cut or merge rules before adding one."
+  fail "Budget: CLAUDE.md + AGENTS.md have $agent_doc_lines lines and $agent_doc_words words (max $MAX_AGENT_DOC_LINES and $MAX_AGENT_DOC_WORDS). Every agent session loads them: cut or merge rules before adding one. $over_cap"
 
 readme_lines=$(awk 'END { print NR }' README.md)
 readme_words=$(wc -w < README.md | tr -d ' ')
 [ "$readme_lines" -le "$MAX_README_LINES" ] && [ "$readme_words" -le "$MAX_README_WORDS" ] ||
-  fail "Budget: README.md has $readme_lines lines and $readme_words words (max $MAX_README_LINES and $MAX_README_WORDS). Cut or merge before adding."
+  fail "Budget: README.md has $readme_lines lines and $readme_words words (max $MAX_README_LINES and $MAX_README_WORDS). Cut or merge before adding. $over_cap"
 
 # What the docs point to must exist: relative links and their #anchors, repo paths in backticks (in .swiftlint.yml
 # too) and the Swift names AGENTS.md mentions. A term in backticks lives in README.md or AGENTS.md, not both.
