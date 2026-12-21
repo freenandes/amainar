@@ -62,7 +62,7 @@ Your team ID is in Xcode › Settings › Accounts, or the `OU` of your certific
 ```bash
 scripts/build.sh --test    # unit tests, ad-hoc signed in build/adhoc/
 scripts/build.sh --adhoc   # compile check only
-scripts/build.sh --analyze # clean build, then SwiftLint's analyzer (unused code)
+scripts/build.sh --analyze # clean build that fails on warnings, then SwiftLint's analyzer (unused code)
 scripts/analyzed.sh        # did the analyzer pass on the code as it is now?
 scripts/check.sh           # budgets, privacy greps, doc references and SwiftLint, in seconds
 ```
