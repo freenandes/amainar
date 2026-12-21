@@ -12,8 +12,6 @@ If you're an expert in Swift, and like the concept or even use the app out of ne
 
 Everything stays on your Mac. Amainar makes no network connections.
 
-**No download yet:** the first notarized release comes with v0.1 ([#19](https://github.com/freenandes/amainar/issues/19)). Until then, [build it from source](#building).
-
 ## What it does (features)
 
 - **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**) or click the menu bar icon: one card per open window, on every desktop (Space).
@@ -24,6 +22,14 @@ Everything stays on your Mac. Amainar makes no network connections.
 - **Focus history** is recorded in the background and pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
 - **Private by default.** Keychain Access, Passwords and Amainar itself are never recorded or shown. Add your password manager, private browsers and any other app in Settings or from a card: **Amainar doesn't guess which apps are private.**
 - **Incognito windows are left out** in Chrome, Edge, Brave and other Chromium browsers, which Amainar asks (Automation permission). Safari and Firefox don't say which windows are private: hide one from its card, or exclude the browser.
+
+## Installing
+
+1. Download `Amainar-<version>.zip` from the [latest release](https://github.com/freenandes/amainar/releases/latest), open it and drag **Amainar** into **Applications**.
+2. Open Amainar. The first time, macOS won't open it: close the message, without moving Amainar to the Trash.
+3. In **System Settings › Privacy & Security**, scroll down to **Security**, click **Open Anyway** next to Amainar and confirm with your password or Touch ID.
+
+macOS asks because Amainar isn't notarized, which takes a paid Apple Developer membership. It is signed by its developer, so your permissions carry over when you update: quit Amainar, replace it in Applications and, if macOS asks again, allow it the same way. Or [build it from source](#building).
 
 ## Using it
 
@@ -63,6 +69,7 @@ Your team ID is in Xcode › Settings › Accounts, or the `OU` of your certific
 scripts/build.sh --test    # unit tests, ad-hoc signed in build/adhoc/
 scripts/build.sh --adhoc   # compile check only
 scripts/build.sh --analyze # clean build that fails on warnings, then SwiftLint's analyzer (unused code)
+scripts/build.sh --release # the zip to attach to a GitHub release
 scripts/analyzed.sh        # did the analyzer pass on the code as it is now?
 scripts/check.sh           # budgets, privacy greps, doc references and SwiftLint, in seconds
 ```
@@ -94,7 +101,7 @@ Only Apple's frameworks: SwiftUI, AppKit, Accessibility, ScreenCaptureKit, Servi
 
 - **Sign with the same identity every time.** macOS ties the Accessibility and Screen Recording permissions to the signature: an ad-hoc build or another team is a new app, and your permissions stop applying. `--test` and `--adhoc` build a separate copy and unregister it afterwards.
 - **No debugger on the signed build.** Its hardened runtime keeps other processes from injecting code and borrowing Amainar's permissions, debuggers included.
-- **No App Sandbox, so no Mac App Store.** The Accessibility API doesn't work in the sandbox; Amainar ships directly, notarized.
+- **No App Sandbox, so no Mac App Store.** The Accessibility API doesn't work in the sandbox; Amainar ships as a download, not notarized: see [Installing](#installing).
 - **Thumbnails are matched to windows by process, position, size and title.** The exact link would need a private API.
 - **Accessibility only sees the current desktop.** Amainar remembers windows as you visit desktops and lists the rest through ScreenCaptureKit.
 - **The shortcut is a standard macOS hotkey, so Amainar never sees your typing.** Keys macOS or another app already uses never reach it, and secure keyboard input (password fields, a stuck login window) blocks every app's hotkeys; Amainar's menu warns about that.
