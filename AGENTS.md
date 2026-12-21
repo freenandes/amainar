@@ -35,7 +35,7 @@ A small, simple codebase is a feature.
 ## Docs and comments
 
 - One home per fact. A comment says why the code is the way it is (a macOS quirk, a rejected option, a privacy reason), never what it does. This file holds rules an agent would get wrong that no check catches. README.md is for people: what Amainar does, building it, what it stores and what follows from these rules; it links here instead of repeating them. No new docs files.
-- `scripts/check.sh` caps comment lines and the words in these docs. Stay well under the caps: before adding, cut what a check enforces, the code shows or another file already says.
+- `scripts/check.sh` caps comment lines and the words in these docs. Stay well under the caps: before adding, cut what a check enforces, the code shows or another file already says. If nothing can go and the addition matters, ask the user to raise the cap: never leave it out quietly.
 
 ## Verifying
 
