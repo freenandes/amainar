@@ -94,7 +94,6 @@ final class OverlayModel {
         !windowsInFocus.contains(card.id)
     }
 
-    /// Adds cards to the grid, in order.
     func addCards(_ newCards: [WindowCard]) {
         cards = sorted(cards + newCards)
     }

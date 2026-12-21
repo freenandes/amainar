@@ -9,7 +9,6 @@ import Carbon.HIToolbox
 /// event queue instead, as KeyboardShortcuts did.
 @MainActor
 enum GlobalShortcut {
-    /// Posted whenever the stored shortcut changes.
     static let didChange = Notification.Name("AmainarShortcutDidChange")
     /// The key KeyboardShortcuts stored it under, so a shortcut saved by an earlier version carries over.
     static let defaultsKey = "KeyboardShortcuts_togglePause"

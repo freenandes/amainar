@@ -1,6 +1,6 @@
 import Foundation
 
-/// The apps Amainar never records, captures or shows. Pure, so it's unit-tested.
+/// The apps Amainar never records, captures or shows.
 ///
 /// Private browser windows are recognized only when their browser says so (`PrivateWindows`), never by title:
 /// each browser words them differently in each language, and some say nothing.

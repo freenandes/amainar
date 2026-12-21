@@ -118,7 +118,6 @@ final class WindowRegistry {
         hiddenScreenCaptureWindows.contains(windowID)
     }
 
-    /// Forgets the hidden screen-capture windows that no longer exist (closed).
     func retainHiddenScreenCaptureWindows(_ existing: Set<CGWindowID>) {
         hiddenScreenCaptureWindows.formIntersection(existing)
     }
@@ -130,7 +129,6 @@ final class WindowRegistry {
         for entry in gone { remove(entry) }
     }
 
-    /// Drops windows that no longer exist (closed).
     func pruneDeadWindows() {
         for entry in entriesByID.values where !AX.isAlive(entry.element) {
             remove(entry)

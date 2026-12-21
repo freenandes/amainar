@@ -1,13 +1,18 @@
 #!/bin/sh
 # The check people, CI and Claude Code run before calling something done: budgets that keep Amainar small,
-# privacy checks, then SwiftLint. A few seconds, no build. Budgets only go down: lower one when code is
-# deleted, and raise one only with the maintainer's OK.
+# privacy checks, references in the docs, then SwiftLint. A few seconds, no build. Raise a budget only with the
+# maintainer's OK. Lower the Swift one when code is deleted; the comment and doc caps are generous on purpose,
+# and AGENTS.md says how to stay well under them.
 
 MAX_SWIFT_LINES=4500          # Amainar/**/*.swift without blank or comment lines; tests don't count
+MAX_COMMENT_LINES=800                # // and /// lines in Amainar/
 ALLOWED_PACKAGES=""                  # every package in project.yml must be listed here: none
-MAX_AGENT_DOC_LINES=59               # CLAUDE.md + AGENTS.md, loaded into every agent session
+MAX_AGENT_DOC_LINES=100              # CLAUDE.md + AGENTS.md, loaded into every agent session
+MAX_AGENT_DOC_WORDS=1000
 MAX_README_LINES=150
+MAX_README_WORDS=1500
 MAX_SWIFTLINT_DISABLES=2             # swiftlint:disable comments in Amainar/ and AmainarTests/
+SHARED_DOC_TERMS="main open Core/"   # terms in backticks that README.md and AGENTS.md may both use, besides scripts/
 
 # Privacy: "Amainar makes no network connections" (README), and the hardened runtime keeps other code out of
 # Amainar and its permissions. A grep catches the plain cases, which is enough for reviewed code. Changing
@@ -44,13 +49,102 @@ for package in $packages; do
   esac
 done
 
+comment_lines=$(find Amainar -name '*.swift' -exec cat {} + | awk '{ sub(/^[ \t]+/, "") } /^\/\// { n++ } END { print n + 0 }')
+[ "$comment_lines" -le "$MAX_COMMENT_LINES" ] ||
+  fail "Budget: $comment_lines comment lines in Amainar/ > $MAX_COMMENT_LINES. A comment says why the code is the way it is: delete the ones that say what it does."
+
 agent_doc_lines=$(awk 'END { print NR }' CLAUDE.md AGENTS.md)
-[ "$agent_doc_lines" -le "$MAX_AGENT_DOC_LINES" ] ||
-  fail "Budget: CLAUDE.md + AGENTS.md have $agent_doc_lines lines > $MAX_AGENT_DOC_LINES. Every agent session loads them: cut or merge rules before adding one."
+agent_doc_words=$(cat CLAUDE.md AGENTS.md | wc -w | tr -d ' ')
+[ "$agent_doc_lines" -le "$MAX_AGENT_DOC_LINES" ] && [ "$agent_doc_words" -le "$MAX_AGENT_DOC_WORDS" ] ||
+  fail "Budget: CLAUDE.md + AGENTS.md have $agent_doc_lines lines and $agent_doc_words words (max $MAX_AGENT_DOC_LINES and $MAX_AGENT_DOC_WORDS). Every agent session loads them: cut or merge rules before adding one."
 
 readme_lines=$(awk 'END { print NR }' README.md)
-[ "$readme_lines" -le "$MAX_README_LINES" ] ||
-  fail "Budget: README.md has $readme_lines lines > $MAX_README_LINES. Cut or merge before adding."
+readme_words=$(wc -w < README.md | tr -d ' ')
+[ "$readme_lines" -le "$MAX_README_LINES" ] && [ "$readme_words" -le "$MAX_README_WORDS" ] ||
+  fail "Budget: README.md has $readme_lines lines and $readme_words words (max $MAX_README_LINES and $MAX_README_WORDS). Cut or merge before adding."
+
+# What the docs point to must exist: relative links and their #anchors, repo paths in backticks (in .swiftlint.yml
+# too) and the Swift names AGENTS.md mentions. A term in backticks lives in README.md or AGENTS.md, not both.
+refs=$(awk -v shared=" $SHARED_DOC_TERMS " '
+  FNR == 1 { fence = 0 }
+  /^```/ { fence = !fence; next }
+  fence { next }
+  FILENAME ~ /\.md$/ {
+    s = $0
+    while (match(s, /[]][(][^)]+[)]/)) {
+      t = substr(s, RSTART + 2, RLENGTH - 3); s = substr(s, RSTART + RLENGTH)
+      if (t !~ /^[a-z]+:/) print "link", FILENAME, t
+    }
+  }
+  {
+    s = $0
+    while (match(s, /`[^`]+`/)) {
+      t = substr(s, RSTART + 1, RLENGTH - 2); s = substr(s, RSTART + RLENGTH)
+      seen[FILENAME, t] = 1; terms[t] = 1
+      p = t; sub(/ .*/, "", p)
+      if (p !~ /^[~\/-]/ && p !~ /[<>*$]/ && (p ~ /\// || p ~ /\.(md|swift|yml|sh|xcconfig|json|xcstrings)$/))
+        print "path", FILENAME, p
+      else if (FILENAME == "AGENTS.md" && t ~ /^@?[A-Za-z_][A-Za-z0-9_.]*([(][A-Za-z_:]*[)])?$/ && t ~ /[A-Z(]/)
+        print "name", FILENAME, t
+    }
+  }
+  END {
+    for (t in terms)
+      if (seen["README.md", t] && seen["AGENTS.md", t] && !index(shared, " " t " ") && t !~ /^scripts\//)
+        print "shared", "README.md", t
+  }' README.md AGENTS.md .swiftlint.yml)
+
+anchors() {  # the #anchors GitHub gives a Markdown file's headings
+  awk '/^```/ { f = !f } !f && /^#+ / { s = tolower($0); sub(/^#+ +/, "", s)
+    gsub(/[^a-z0-9 _-]/, "", s); gsub(/ /, "-", s); print s }' "$1"
+}
+
+in_repo() {  # a path, a file or folder name in the sources, or something git ignores
+  [ -e "${1%/}" ] && return 0
+  case $1 in
+    */?*) ;;
+    *) [ -n "$(find Amainar AmainarTests scripts -name "${1%/}" | head -n 1)" ] && return 0 ;;
+  esac
+  while IFS= read -r pattern; do
+    pattern=${pattern#/}; pattern=${pattern%/}
+    [ -n "$pattern" ] || continue
+    case ${1%/} in $pattern | $pattern/*) return 0 ;; esac
+  done < .gitignore
+  return 1
+}
+
+while read -r kind file ref; do
+  case $kind in
+    link)
+      path=${ref%%#*}; anchor=${ref#"$path"}; anchor=${anchor#\#}
+      [ -n "$path" ] || path=$file
+      if [ ! -e "$path" ]; then
+        fail "Docs: $file links to $ref, which doesn't exist. Fix or cut the link."
+      elif [ -n "$anchor" ] && ! anchors "$path" | grep -qxF -- "$anchor"; then
+        fail "Docs: $file links to $ref, but $path has no heading for #$anchor. Fix or cut the link."
+      fi ;;
+    path) in_repo "$ref" || fail "Docs: $file mentions \`$ref\`, which isn't in the repo. Fix or cut the mention." ;;
+    name)
+      key=${ref#@}; key=${key%%"("*}; key=${key##*.}
+      grep -rqwF -- "$key" Amainar AmainarTests ||
+        fail "Docs: $file mentions \`$ref\`, which isn't in Amainar/ or AmainarTests/. Fix or cut the mention." ;;
+    shared) fail "Docs: \`$ref\` is in both README.md and AGENTS.md. One home per fact: README.md explains, AGENTS.md holds the rules." ;;
+  esac
+done <<EOF
+$refs
+EOF
+
+# A section of AGENTS.md named anywhere in the repo, in quotes after its file name, must be one of its headings.
+sections=$(grep -rhoE 'AGENTS\.md, "[^"]+"' README.md AGENTS.md CLAUDE.md .swiftlint.yml .github .githooks scripts \
+  Amainar AmainarTests | sort -u)
+while IFS= read -r mention; do
+  [ -n "$mention" ] || continue
+  section=${mention#*\"}; section=${section%\"}
+  awk '/^#+ / { sub(/^#+ +/, ""); print }' AGENTS.md | grep -qxF -- "$section" ||
+    fail "Docs: $mention names a section AGENTS.md doesn't have. Fix the mention."
+done <<EOF
+$sections
+EOF
 
 disables=$(grep -ro --include='*.swift' 'swiftlint:disable' Amainar AmainarTests | wc -l | tr -d ' ')
 [ "$disables" -le "$MAX_SWIFTLINT_DISABLES" ] ||
@@ -77,5 +171,7 @@ elif ! swiftlint lint --strict --quiet; then
 fi
 
 [ "$failed" -eq 0 ] || exit 1
-echo "check: ok (Swift $swift_lines/$MAX_SWIFT_LINES lines, agent docs $agent_doc_lines/$MAX_AGENT_DOC_LINES," \
-  "README $readme_lines/$MAX_README_LINES, disables $disables/$MAX_SWIFTLINT_DISABLES, packages: $packages)"
+echo "check: ok (Swift $swift_lines/$MAX_SWIFT_LINES lines, comments $comment_lines/$MAX_COMMENT_LINES lines," \
+  "agent docs $agent_doc_lines/$MAX_AGENT_DOC_LINES lines $agent_doc_words/$MAX_AGENT_DOC_WORDS words," \
+  "README $readme_lines/$MAX_README_LINES lines $readme_words/$MAX_README_WORDS words," \
+  "disables $disables/$MAX_SWIFTLINT_DISABLES, packages: $packages)"

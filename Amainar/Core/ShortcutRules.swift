@@ -51,7 +51,7 @@ enum ShortcutBlock: Equatable, Sendable {
     case system
 }
 
-/// What a keypress means while the shortcut button is recording. Pure, so it's unit-tested.
+/// What a keypress means while the shortcut button is recording.
 enum ShortcutVerdict: Equatable, Sendable {
     case cancel
     case blocked(HotKey, ShortcutBlock)
@@ -176,7 +176,6 @@ enum ReservedShortcuts {
 }
 
 extension NSEvent.ModifierFlags {
-    /// Carbon modifier bits.
     var carbon: Int {
         var result = 0
         if contains(.command) { result |= cmdKey }

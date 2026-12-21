@@ -120,7 +120,6 @@ struct NeverRecordedList: View {
     }
 }
 
-/// An app's display name and icon.
 struct InstalledApp: Identifiable {
     let bundleID: String
     let name: String

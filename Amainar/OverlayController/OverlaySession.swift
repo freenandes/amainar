@@ -11,7 +11,6 @@ final class OverlaySession {
     private let thumbnails: Thumbnails
     private let settings: SettingsStore
     private let snapshot: CatalogSnapshot
-    /// Windows behind the cards currently on screen.
     private var shownWindows: [UUID: CatalogWindow]
     /// Windows hidden from their card, listed in the view's header.
     private var hiddenWindows: [UUID: CatalogWindow]
