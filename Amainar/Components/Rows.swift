@@ -59,6 +59,15 @@ struct ToggleRow: View {
     }
 }
 
+/// "Check for updates", off until the user turns it on: Settings and the welcome window both offer it.
+struct CheckForUpdatesRow: View {
+    @Bindable var updates = UpdateCheck.shared
+
+    var body: some View {
+        ToggleRow(title: Copy.Updates.title, caption: Copy.Updates.caption, isOn: $updates.isOn)
+    }
+}
+
 /// "Open at login", through the system's login items (System Settings › General › Login Items, or
 /// Login Items & Extensions from macOS 15).
 /// Reads the real state there, so removing Amainar from that list turns the switch off.

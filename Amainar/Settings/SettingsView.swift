@@ -85,6 +85,7 @@ struct GeneralPane: View {
         Form {
             Section {
                 OpenAtLoginRow()
+                CheckForUpdatesRow()
                 ToggleRow(
                     title: Copy.General.showThumbnails,
                     caption: canCapture ? Copy.General.thumbnailsCaption : Copy.General.thumbnailsNeedPermission,

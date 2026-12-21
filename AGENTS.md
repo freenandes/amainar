@@ -12,7 +12,7 @@ A small, simple codebase is a feature.
 ## Product and privacy (no tool enforces these)
 
 - Planned work lives in the [Amainar roadmap](https://github.com/users/freenandes/projects/2/views/1) as issues with a milestone, never in docs. Build only the current milestone.
-- Nothing leaves the Mac: no network access unless the user decides otherwise.
+- Nothing about the user leaves the Mac. The only network access is `UpdateCheck`, off until people turn it on; anything more is the maintainer's decision.
 - No private APIs (e.g. `_AXUIElementGetWindow`): match AX windows to `SCWindow`s by pid, frame, title and on-screen state.
 - No keyboard event tap: the shortcut is a Carbon hotkey (`GlobalShortcut`). Never depend on tools like Karabiner.
 - Never log keystrokes, window titles or screen content. Log through `Log` at `.notice` (`.info` is dropped within minutes).
