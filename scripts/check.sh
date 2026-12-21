@@ -1,13 +1,19 @@
 #!/bin/sh
 # The check people, CI and Claude Code run before calling something done: budgets that keep Amainar small,
-# then SwiftLint. A few seconds, no build. Budgets only go down: lower one when code is deleted, and raise
-# one only with the maintainer's OK.
+# privacy checks, then SwiftLint. A few seconds, no build. Budgets only go down: lower one when code is
+# deleted, and raise one only with the maintainer's OK.
 
 MAX_SWIFT_LINES=4500          # Amainar/**/*.swift without blank or comment lines; tests don't count
 ALLOWED_PACKAGES=""                  # every package in project.yml must be listed here: none
 MAX_AGENT_DOC_LINES=59               # CLAUDE.md + AGENTS.md, loaded into every agent session
 MAX_README_LINES=150
 MAX_SWIFTLINT_DISABLES=2             # swiftlint:disable comments in Amainar/ and AmainarTests/
+
+# Privacy: "Amainar makes no network connections" (README), and the hardened runtime keeps other code out of
+# Amainar and its permissions. A grep catches the plain cases, which is enough for reviewed code. Changing
+# either list needs the maintainer's OK, together with the README.
+NETWORK_APIS='URLSession|NSURLConnection|import Network|NWConnection|import WebKit|CFSocket|CFStream'
+RUNTIME_EXCEPTIONS='com\.apple\.security\.(get-task-allow|cs\.[a-z-]+)'  # every runtime exception is cs.*
 
 cd "$(dirname "$0")/.." || exit 1
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
@@ -49,6 +55,20 @@ readme_lines=$(awk 'END { print NR }' README.md)
 disables=$(grep -ro --include='*.swift' 'swiftlint:disable' Amainar AmainarTests | wc -l | tr -d ' ')
 [ "$disables" -le "$MAX_SWIFTLINT_DISABLES" ] ||
   fail "Budget: $disables swiftlint:disable comments > $MAX_SWIFTLINT_DISABLES. Fix the code instead of silencing the rule; a new false positive needs the maintainer's OK."
+
+networking=$(grep -rlE --include='*.swift' "$NETWORK_APIS" Amainar | tr '\n' ' ')
+[ -z "$networking" ] ||
+  fail "Privacy: networking ($NETWORK_APIS) in ${networking% }. Amainar makes no network connections: network access needs the maintainer's OK."
+
+exceptions=$(grep -ohE "$RUNTIME_EXCEPTIONS" project.yml Amainar/Resources/Amainar.entitlements | sort -u | tr '\n' ' ')
+[ -z "$exceptions" ] ||
+  fail "Privacy: the entitlements weaken the hardened runtime (${exceptions% }), so other code could act with Amainar's permissions. That needs the maintainer's OK."
+
+# Exactly one setting, project-wide: a target or configuration can't turn it off. build.sh keeps get-task-allow,
+# which Xcode adds to Debug builds, out of the signed app.
+[ "$(grep -E '^ *ENABLE_HARDENED_RUNTIME:' project.yml)" = "    ENABLE_HARDENED_RUNTIME: YES" ] &&
+  grep -q 'CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO' scripts/build.sh ||
+  fail "Privacy: project.yml must set ENABLE_HARDENED_RUNTIME: YES once, for every build, and scripts/build.sh must keep CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO. Weakening either needs the maintainer's OK."
 
 if ! command -v swiftlint >/dev/null 2>&1; then
   fail "Lint: SwiftLint isn't installed: brew install swiftlint"
