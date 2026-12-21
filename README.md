@@ -1,4 +1,4 @@
-<p align="center"><img src=".github/readme/icon.png" width="64" height="64" align="middle" alt="">&nbsp;&nbsp;Take a moment. Breathe.</p>
+<p align="center"><img src=".github/readme/icon.png" width="96" height="96" align="absmiddle" alt="">&nbsp;&nbsp;Take a moment. Breathe.</p>
 
 # Amainar
 
