@@ -77,7 +77,8 @@ struct OpenAtLoginRow: View {
     var live = LiveRefresh.shared
 
     var body: some View {
-        ToggleRow(title: Copy.General.openAtLogin, caption: error, isOn: Binding(get: { isOn }, set: setEnabled))
+        // A closure: passing `setEnabled` itself crashes Xcode 26.6's Swift compiler.
+        ToggleRow(title: Copy.General.openAtLogin, caption: error, isOn: Binding(get: { isOn }, set: { setEnabled($0) }))
             .onAppear(perform: refresh)
             .onChange(of: live.tick) { refresh() }
     }
