@@ -85,6 +85,24 @@ struct OverlayModelTests {
         #expect(model.hiddenCards.isEmpty)
     }
 
+    @Test func aNoteIsTrimmedAndReportedOnceYoureDoneWithIt() {
+        let cards = [card("com.example.a"), card("com.example.b")]
+        let model = OverlayModel(cards: cards, thumbnails: [:], notice: nil)
+        var saved: [(UUID, String?)] = []
+        model.onNoteChange = { saved.append(($0, $1)) }
+
+        model.editedNote = cards[0].id
+        model.notes[cards[0].id] = " Reply to Ana "
+        #expect(saved.isEmpty) // still writing
+        model.editedNote = cards[1].id // on to another card
+        #expect(model.notes[cards[0].id] == "Reply to Ana")
+        model.notes[cards[1].id] = "  "
+        model.editedNote = nil
+        #expect(model.notes[cards[1].id] == nil)
+        #expect(saved.map(\.0) == cards.map(\.id))
+        #expect(saved.map(\.1) == ["Reply to Ana", nil])
+    }
+
     @Test func appsWithoutABundleIDCantBeExcluded() {
         let cards = [card(""), card("")]
         let model = OverlayModel(cards: cards, thumbnails: [:], notice: nil)

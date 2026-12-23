@@ -10,6 +10,7 @@ final class OverlaySession {
     private let catalog: WindowCatalog
     private let thumbnails: Thumbnails
     private let settings: SettingsStore
+    private let notes: NoteStore
     private let snapshot: CatalogSnapshot
     private var shownWindows: [UUID: CatalogWindow]
     /// Windows hidden from their card, listed in the view's header.
@@ -20,11 +21,12 @@ final class OverlaySession {
     private var screenCaptureContent: SCShareableContent?
     private var detailsTask: Task<Void, Never>?
 
-    init(tracker: ActivityTracker, catalog: WindowCatalog, thumbnails: Thumbnails, settings: SettingsStore) {
+    init(tracker: ActivityTracker, catalog: WindowCatalog, thumbnails: Thumbnails, settings: SettingsStore, notes: NoteStore) {
         self.tracker = tracker
         self.catalog = catalog
         self.thumbnails = thumbnails
         self.settings = settings
+        self.notes = notes
         let windowsInFocus = tracker.windowsInFocus
         Log.overlay.notice("windows in focus: \(windowsInFocus.count, privacy: .public)")
         let snapshot = catalog.snapshot()
@@ -46,6 +48,11 @@ final class OverlaySession {
             screenRecording: Permissions.screenRecordingState
         )
         model.onOrderChange = { [settings] in settings.windowOrder = $0 }
+        model.notes = notes.texts
+        model.onNoteChange = { [weak self] id, text in
+            guard let self, let window = shownWindows[id] else { return }
+            notes.write(text, on: window, among: openWindows)
+        }
         detailsTask = Task { [weak self] in await self?.loadScreenCaptureDetails() }
     }
 
@@ -53,9 +60,11 @@ final class OverlaySession {
         shownWindows[id]
     }
 
-    /// The view closed: nothing more arrives, and the windows hidden meanwhile lose their history.
+    /// The view closed: nothing more arrives, the note you were writing is saved, and the windows hidden meanwhile
+    /// lose their history.
     func end() {
         detailsTask?.cancel()
+        model.editedNote = nil
         shownWindows = [:]
         let forgotten = newlyHidden
         Task { [tracker] in for id in forgotten { await tracker.history.forget(windowID: id) } }
@@ -64,7 +73,11 @@ final class OverlaySession {
     /// Second pass, once ScreenCaptureKit answers: windows on desktops not visited since launch,
     /// then thumbnails as they arrive.
     private func loadScreenCaptureDetails() async {
-        guard let content = await thumbnails.shareableContent(), !Task.isCancelled else { return }
+        guard let content = await thumbnails.shareableContent(), !Task.isCancelled else {
+            // Without the permission, these are all the windows there will be.
+            if !Task.isCancelled, !thumbnails.hasPermission { findNotes() }
+            return
+        }
         screenCaptureContent = content
 
         let resolved = Thumbnails.resolve(
@@ -82,6 +95,7 @@ final class OverlaySession {
             withAnimation(.easeOut(duration: 0.2)) { model.addCards(extras.map { WindowCard(window: $0, focus: nil) }) }
             model.thumbnails.merge(thumbnails.cachedImages(for: extras.map(\.id))) { current, _ in current }
         }
+        findNotes()
 
         guard settings.showThumbnails, !Task.isCancelled else { return }
         var targets = resolved.targets
@@ -89,6 +103,14 @@ final class OverlaySession {
             targets[window.id] = content.windows.first { $0.windowID == window.screenCaptureWindowID }
         }
         await capture(targets)
+    }
+
+    private var openWindows: [CatalogWindow] { Array(shownWindows.values) + hiddenWindows.values }
+
+    /// Shows the notes written before their app or Amainar restarted.
+    private func findNotes() {
+        notes.follow(openWindows)
+        withAnimation(.easeOut(duration: 0.2)) { model.notes.merge(notes.texts) { current, _ in current } }
     }
 
     private func capture(_ targets: [UUID: SCWindow]) async {
@@ -105,6 +127,7 @@ final class OverlaySession {
     /// Amainar stops recording it and, once the view closes, forgets its focus time. Amainar doesn't recognize private
     /// browser windows, so this is how you keep one out.
     func hideWindow(_ id: UUID) {
+        model.editedNote = nil
         guard let window = shownWindows.removeValue(forKey: id) else { return }
         catalog.registry.hide(window)
         hiddenWindows[id] = window
@@ -116,6 +139,7 @@ final class OverlaySession {
 
     /// Same as excluding the app in Settings: it's never recorded, captured or shown again, and its history goes.
     func excludeApp(ofWindow id: UUID) {
+        model.editedNote = nil
         guard let bundleID = shownWindows[id]?.bundleID, !bundleID.isEmpty else { return }
         settings.exclude(bundleID)
         for removed in model.removeCards(ofApp: bundleID) {

@@ -47,6 +47,13 @@ final class OverlayModel {
     /// Windows hidden from their card, listed in the header so they can be shown again.
     var hiddenCards: [WindowCard]
 
+    /// The sentence you wrote on each card.
+    var notes: [UUID: String] = [:]
+    /// The card you're writing on. The note is saved once you're done.
+    var editedNote: UUID? {
+        didSet { if let oldValue, oldValue != editedNote { finishNote(oldValue) } }
+    }
+
     /// Chosen in the header; changing it reorders the cards.
     var order: WindowOrder {
         didSet { if oldValue != order { orderChanged() } }
@@ -67,6 +74,8 @@ final class OverlayModel {
 
     /// Called after the order changes, to remember the choice.
     @ObservationIgnored var onOrderChange: ((WindowOrder) -> Void)?
+    /// Called with a card's note, nil if it's now empty, once you're done writing it.
+    @ObservationIgnored var onNoteChange: ((UUID, String?) -> Void)?
 
     init(
         cards: [WindowCard],
@@ -125,6 +134,11 @@ final class OverlayModel {
     func showHiddenCard(_ id: UUID) {
         guard let index = hiddenCards.firstIndex(where: { $0.id == id }) else { return }
         addCards([hiddenCards.remove(at: index)])
+    }
+
+    private func finishNote(_ id: UUID) {
+        notes[id] = WindowNote.finished(notes[id])
+        onNoteChange?(id, notes[id])
     }
 
     // MARK: - Ordering

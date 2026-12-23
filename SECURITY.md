@@ -8,7 +8,7 @@ Include what you found, the steps to reproduce it, the macOS version and the Ama
 
 ## What counts
 
-Amainar sees window titles, screenshots of your windows and your focus history, and it promises that none of it leaves the Mac. Anything that breaks that promise is a vulnerability, for example:
+Amainar sees window titles, screenshots of your windows, your notes and your focus history, and it promises that none of it leaves the Mac. Anything that breaks that promise is a vulnerability, for example:
 
 - Window titles, thumbnails, recognized screen text or focus history leaving the Mac, or ending up somewhere another app or user can read them
 - An excluded app, or a hidden or incognito window, being recorded or shown anyway

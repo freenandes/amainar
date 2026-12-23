@@ -39,6 +39,10 @@ struct OverlayViewTests {
             cards: cards, thumbnails: thumbnails, notice: nil, hiddenCards: [card(6, title: "Hidden")],
             windowsInFocus: [cards[0].id, cards[4].id]
         )
+        model.notes = [
+            cards[1].id: "Pick the shadow",
+            cards[2].id: "Compare the two card layouts, then answer Ana about the 10 px gap before the review on Friday, and send her the file",
+        ]
         let window = TestWindows.make(NSRect(x: 0, y: 0, width: 1512, height: 900))
         defer { window.close() }
         window.appearance = NSAppearance(named: .darkAqua)
@@ -50,6 +54,32 @@ struct OverlayViewTests {
         try await Task.sleep(for: .milliseconds(300))
         SettingsWindowTests.snapshot(window, "overlay")
         #expect(window.contentView?.fittingSize.width ?? 0 > 0)
+    }
+
+    /// What you type goes to the card's note; Return keeps it, and so does Esc, without closing the view.
+    @Test(arguments: ["insertNewline:", "cancelOperation:"])
+    func writesANote(finish: String) async throws {
+        let card = card(1, title: "Claude")
+        let model = OverlayModel(cards: [card], thumbnails: [:], notice: nil)
+        var dismissed = false
+        let window = TestWindows.make(NSRect(x: 0, y: 0, width: 800, height: 600))
+        defer { window.close() }
+        window.contentView = NSHostingView(rootView: OverlayView(
+            model: model, shortcut: nil, onSelect: { _ in }, onHide: { _ in }, onExcludeApp: { _ in },
+            onShowHidden: { _ in }, onShowAllHidden: {}, onDismiss: { dismissed = true }, onOpenSettings: {}, onOpenSetup: {},
+            onOpenSystemSettings: { _ in }
+        ))
+        try await Task.sleep(for: .milliseconds(200))
+        model.editedNote = card.id
+        try await Task.sleep(for: .milliseconds(200))
+        let field = try #require(window.firstResponder as? NSTextView)
+        field.insertText("Hi", replacementRange: field.selectedRange())
+        field.doCommand(by: NSSelectorFromString(finish)) // what the key does in a text field, whatever the keyboard
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(model.notes[card.id] == "Hi")
+        #expect(model.editedNote == nil)
+        #expect(!(window.firstResponder is NSTextView))
+        #expect(!dismissed)
     }
 
     /// Renders each empty state over the light and the dark sea into $TMPDIR/AmainarSnapshots/empty-*.png.

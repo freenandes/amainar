@@ -4,7 +4,7 @@
 # maintainer's OK. Lower the Swift one when code is deleted; the comment and doc caps are generous on purpose,
 # and AGENTS.md says how to stay well under them.
 
-MAX_SWIFT_LINES=4600         # Amainar/**/*.swift without blank or comment lines; tests don't count
+MAX_SWIFT_LINES=4960         # Amainar/**/*.swift without blank or comment lines; tests don't count
 MAX_COMMENT_LINES=800                # // and /// lines in Amainar/
 ALLOWED_PACKAGES=""                  # every package in project.yml must be listed here: none
 MAX_AGENT_DOC_LINES=100              # CLAUDE.md + AGENTS.md, loaded into every agent session

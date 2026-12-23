@@ -65,6 +65,9 @@
     "%lld hidden windows" : {
 
     },
+    "%lld left" : {
+
+    },
     "%lld min" : {
 
     },
@@ -107,7 +110,13 @@
     "Add" : {
 
     },
+    "Add a note, hide this window or exclude %@" : {
+
+    },
     "Add an app" : {
+
+    },
+    "Add Note" : {
 
     },
     "Allowed" : {
@@ -134,7 +143,7 @@
     "Amainar needs Accessibility — click to finish setup" : {
 
     },
-    "Amainar never records, captures or shows these apps and windows. Adding an app also deletes its history." : {
+    "Amainar never records, captures or shows these apps and windows. Adding an app also deletes its history and notes." : {
 
     },
     "Amainar Settings" : {
@@ -143,7 +152,7 @@
     "Amainar Settings (⌘,)" : {
 
     },
-    "Amainar will forget which windows you used and for how long. This can't be undone." : {
+    "Amainar will forget which windows you used and for how long. Your notes stay. This can't be undone." : {
 
     },
     "Amainar, Accessibility needed" : {
@@ -224,6 +233,9 @@
     "Edit" : {
 
     },
+    "Edit Note" : {
+
+    },
     "Emoji & Symbols" : {
 
     },
@@ -273,9 +285,6 @@
 
     },
     "Hide This Window" : {
-
-    },
-    "Hide this window or exclude %@" : {
 
     },
     "History" : {
@@ -348,6 +357,9 @@
 
     },
     "Mission Control" : {
+
+    },
+    "More" : {
 
     },
     "Most time spent" : {
@@ -624,6 +636,9 @@
 
     },
     "Welcome to Amainar" : {
+
+    },
+    "Where did you leave off?" : {
 
     },
     "Which windows you used and for how long. Kept only on this Mac." : {

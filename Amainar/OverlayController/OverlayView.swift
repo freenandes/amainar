@@ -14,28 +14,35 @@ struct OverlayView: View {
     var onOpenSetup: () -> Void
     var onOpenSystemSettings: (Permissions.Pane) -> Void
 
-    private let columns = [GridItem(.adaptive(minimum: 300), spacing: 20, alignment: .top)]
+    private static let cardSpacing: CGFloat = 10
+    private let columns = [GridItem(.adaptive(minimum: 300), spacing: cardSpacing, alignment: .top)]
 
     var body: some View {
         GeometryReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    header
-                    if let notice = model.notice, !isMissingPermission {
-                        NoticeView(notice: notice, onOpenSetup: onOpenSetup)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        header
+                        if let notice = model.notice, !isMissingPermission {
+                            NoticeView(notice: notice, onOpenSetup: onOpenSetup)
+                                .forgivesNearMisses(model)
+                        }
+                        cards(in: scroll)
                     }
-                    cards
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 48)
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .topLeading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { // clicking empty space closes the view, or ends the note you're writing
+                        if model.editedNote == nil { onDismiss() } else { withAnimation(.note) { model.editedNote = nil } }
+                    }
                 }
-                .padding(.horizontal, 32)
-                .padding(.vertical, 48)
-                .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .topLeading)
-                .contentShape(Rectangle())
-                .onTapGesture(perform: onDismiss) // clicking empty space closes the view
             }
             .scrollIndicators(.automatic)
             .overlay {
                 if let emptyState = model.emptyState {
                     EmptyStateView(state: emptyState, onShowAll: onShowAllHidden, onOpenSystemSettings: onOpenSystemSettings)
+                        .forgivesNearMisses(model)
                         .padding(.bottom, proxy.size.height * 0.12)
                 }
             }
@@ -44,19 +51,35 @@ struct OverlayView: View {
         .environment(\.colorScheme, .dark)
     }
 
-    private var cards: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
+    private func cards(in scroll: ScrollViewProxy) -> some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: Self.cardSpacing) {
             ForEach(model.cards) { card in
                 WindowCardView(
                     card: card,
                     thumbnail: model.thumbnails[card.id],
                     isFaded: model.isFaded(card),
+                    note: Binding { model.notes[card.id] ?? "" } set: { model.notes[card.id] = $0 },
+                    isEditingNote: isEditingNote(card.id),
                     action: { onSelect(card.id) },
                     onHide: { onHide(card.id) },
                     onExcludeApp: { onExcludeApp(card.id) }
                 )
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
+                    // The field may open, or grow, past the bottom of the screen.
+                    if model.editedNote == card.id { withAnimation(.note) { scroll.scrollTo(card.id) } }
+                }
+                .frame(maxHeight: .infinity, alignment: .top) // the space under a card shorter than its row is a gap too
+                .forgivesNearMisses(model, within: Self.cardSpacing) // any further, a card would cover its neighbor's edge
             }
         }
+    }
+
+    private func isEditingNote(_ id: UUID) -> Binding<Bool> {
+        Binding { model.editedNote == id } set: { isEditing in
+            // A card done with its note leaves alone the one you went on to.
+            if isEditing || model.editedNote == id { model.editedNote = isEditing ? id : nil }
+        }
+        .animation(.note)
     }
 
     /// Inset by the cards' padding, so the header lines up with what's in the cards.
@@ -64,31 +87,47 @@ struct OverlayView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(Copy.Overlay.title)
                 .font(.largeTitle.bold())
+                .forgivesNearMisses(model)
             HStack(spacing: 20) {
-                if !model.cards.isEmpty {
-                    Text(subtitle)
-                }
-                if model.cards.count > 1 {
-                    Picker(Copy.Overlay.sort, selection: $model.order) {
-                        ForEach(WindowOrder.allCases) { Text($0.label).tag($0) }
+                Group {
+                    if !model.cards.isEmpty {
+                        Text(subtitle)
                     }
-                    .buttonStyle(.borderless)
-                    .fixedSize()
-                    .help(Copy.Overlay.sortHelp)
+                    if model.cards.count > 1 {
+                        sortPicker
+                    }
+                    if !model.hiddenCards.isEmpty {
+                        HiddenWindowsMenu(cards: model.hiddenCards, onShow: onShowHidden, onShowAll: onShowAllHidden)
+                    }
                 }
-                if !model.hiddenCards.isEmpty {
-                    HiddenWindowsMenu(cards: model.hiddenCards, onShow: onShowHidden, onShowAll: onShowAllHidden)
-                }
+                .forgivesNearMisses(model)
                 Spacer()
-                Text(shortcut.map(Copy.Overlay.closeHint) ?? Copy.Overlay.escToClose)
-                    .foregroundStyle(.secondary)
-                Button(Copy.Overlay.settings, action: onOpenSettings)
-                    .buttonStyle(.bordered)
-                    .keyboardShortcut(",", modifiers: .command)
-                    .help(Copy.Overlay.settingsHelp)
+                Group {
+                    Text(shortcut.map(Copy.Overlay.closeHint) ?? Copy.Overlay.escToClose)
+                        .foregroundStyle(.secondary)
+                    Button(Copy.Overlay.settings, action: onOpenSettings)
+                        .buttonStyle(.bordered)
+                        .keyboardShortcut(",", modifiers: .command)
+                        .help(Copy.Overlay.settingsHelp)
+                }
+                .forgivesNearMisses(model)
             }
         }
         .padding(.horizontal, 10)
+    }
+
+    private var sortPicker: some View {
+        // The pop-up button brings the 5 pt between them.
+        HStack(spacing: 0) {
+            Text(Copy.Overlay.sort).accessibilityHidden(true)
+            Picker(Copy.Overlay.sort, selection: $model.order) {
+                ForEach(WindowOrder.allCases) { Text($0.label).tag($0) }
+            }
+            .labelsHidden()
+            .buttonStyle(.borderless)
+            .fixedSize()
+        }
+        .help(Copy.Overlay.sortHelp)
     }
 
     private var subtitle: String {
@@ -99,6 +138,19 @@ struct OverlayView: View {
     private var isMissingPermission: Bool {
         if case .missingPermission = model.emptyState { true } else { false }
     }
+}
+
+private extension View {
+    /// A click this close to a card, a control or text was probably meant for it, so it only ends the note you're
+    /// writing: a click on clearly empty space closes the view.
+    func forgivesNearMisses(_ model: OverlayModel, within distance: CGFloat = 16) -> some View {
+        contentShape(Rectangle().inset(by: -distance)).onTapGesture { withAnimation(.note) { model.editedNote = nil } }
+    }
+}
+
+extension Animation {
+    /// A card changing height for its note, and the cards below making room.
+    static let note = easeOut(duration: 0.2)
 }
 
 /// Why there are no cards, a little above the middle of the screen.
