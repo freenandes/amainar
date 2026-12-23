@@ -8,6 +8,7 @@ struct WindowCard: Identifiable {
     let appName: String
     let appIcon: NSImage?
     let title: String
+    let frame: CGRect
     /// "Google Chrome — Inbox": app and title on one line, for the menu of hidden windows.
     let menuTitle: String
     let documentName: String?
@@ -24,6 +25,7 @@ struct WindowCard: Identifiable {
         appName = window.appName
         appIcon = window.appIcon
         title = CardFormatting.title(window.title)
+        frame = window.frame
         menuTitle = CardFormatting.menuTitle(title, appName: window.appName)
         documentName = CardFormatting.documentName(window.document, title: window.title)
         self.focus = focus
@@ -65,12 +67,6 @@ final class OverlayModel {
     /// The permissions when the view opened, to tell why it shows no cards.
     let hasAccessibility: Bool
     let screenRecording: PermissionState
-
-    /// Nil while there are cards.
-    var emptyState: OverlayEmptyState? {
-        guard cards.isEmpty else { return nil }
-        return .reason(hasAccessibility: hasAccessibility, screenRecording: screenRecording, hiddenCount: hiddenCards.count)
-    }
 
     /// Called after the order changes, to remember the choice.
     @ObservationIgnored var onOrderChange: ((WindowOrder) -> Void)?

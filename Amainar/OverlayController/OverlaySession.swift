@@ -160,10 +160,6 @@ final class OverlaySession {
         Log.overlay.notice("hidden window shown again")
     }
 
-    func showAllHiddenWindows() {
-        for id in model.hiddenCards.map(\.id) { showHiddenWindow(id) }
-    }
-
     /// A card shown again has no thumbnail yet: capture it, as the others were when the view opened.
     private func captureThumbnail(of window: CatalogWindow) {
         guard settings.showThumbnails, let content = screenCaptureContent else { return }

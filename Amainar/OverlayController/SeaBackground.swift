@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 /// The overlay's background: calm open water seen from above, drawn by Sea.metal.
-/// The overlay builds this view each time it opens and tears it down when it closes,
-/// so the timeline only runs while the sea is on screen.
+/// The overlay builds this view each time it opens and tears it down when it closes, and it stands still behind the
+/// lock screen, so the timeline only runs while the sea is on screen.
 struct SeaBackground: View {
     // Knobs. Distances in points, times in seconds.
     /// One rise and fall of the broad swell under the waves.
@@ -51,12 +51,13 @@ struct SeaBackground: View {
     /// The overlay's views are always dark, so the system's appearance comes from the app.
     @State private var appearance = NSApp.effectiveAppearance
     @State private var openedAt = Date.now
+    @State private var isInSight = true
 
     var body: some View {
         let palette = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? Self.darkMode : Self.lightMode
         Group {
             if SeaMotion.animates(reduceMotion: reduceMotion, lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled) {
-                TimelineView(.animation(minimumInterval: 1 / Self.framesPerSecond)) { timeline in
+                TimelineView(.animation(minimumInterval: 1 / Self.framesPerSecond, paused: !isInSight)) { timeline in
                     water(palette, time: Self.stillTime + Float(timeline.date.timeIntervalSince(openedAt)))
                 }
             } else {
@@ -66,6 +67,10 @@ struct SeaBackground: View {
         .ignoresSafeArea()
         .accessibilityHidden(true)
         .onReceive(NSApp.publisher(for: \.effectiveAppearance)) { appearance = $0 }
+        // Looks at every panel: the one that changed may be another display's, closing as its monitor is unplugged.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { _ in
+            isInSight = NSApp.windows.contains { $0 is OverlayPanel && $0.occlusionState.contains(.visible) }
+        }
     }
 
     /// A shader that can't load draws nothing, so the deep color sits behind it.
