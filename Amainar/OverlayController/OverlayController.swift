@@ -91,7 +91,8 @@ final class OverlayController {
     private func installMonitors(for panel: NSPanel) {
         removeMonitors()
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.keyCode == 53 else { return event } // Escape
+            // Escape, unless you're writing a note: then it only ends that.
+            guard event.keyCode == 53, !(self?.panel?.firstResponder is NSText) else { return event }
             self?.dismiss(restoreFocus: true, reason: "esc")
             return nil
         }

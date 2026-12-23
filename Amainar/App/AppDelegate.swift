@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var tracker = ActivityTracker(registry: registry, history: FocusHistory(store: FocusLogStore()))
     private lazy var catalog = WindowCatalog(registry: registry)
     private let thumbnails = Thumbnails()
+    private lazy var notes = NoteStore()
     /// The bird's-eye view while it's open.
     private var session: OverlaySession?
 
@@ -47,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             // The cache isn't indexed by app; the next view recaptures what it may still show.
             thumbnails.removeAll()
+            notes.forget(bundleID: bundleID)
             Task { await self.tracker.history.forget(bundleID: bundleID) }
         }
 
@@ -65,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = MainMenu.make()
         statusItem = StatusItemController(actions: .init(
             pause: { [weak self] in self?.togglePause(because: "menu bar icon clicked") },
-            settings: { [weak self] in self?.showSettings() }
+            settings: { [weak self] in self?.settingsWindow.show() }
         ))
         PermissionStatus.shared.watchAccessibility()
         ShortcutMigration.run()
@@ -87,6 +89,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Log.app.notice("reopened with Accessibility: nothing to show")
         }
         return false
+    }
+
+    /// Quitting or logging out with the view open keeps the note you were writing.
+    func applicationWillTerminate(_ notification: Notification) {
+        guard let session else { return }
+        session.end()
+        notes.queue.sync {}
     }
 
     /// Sets Amainar up: the welcome window until setup is finished, then Settings on the Privacy pane.
@@ -119,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // time spent looking at the view isn't focus on any window.
         tracker.refresh()
         tracker.suspend(Self.overlaySuspension)
-        let session = OverlaySession(tracker: tracker, catalog: catalog, thumbnails: thumbnails, settings: settings)
+        let session = OverlaySession(tracker: tracker, catalog: catalog, thumbnails: thumbnails, settings: settings, notes: notes)
         self.session = session
         overlay.show(OverlayView(
             model: session.model,
@@ -132,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onDismiss: { [weak self] in self?.overlay.dismiss(restoreFocus: true, reason: "clicked empty space") },
             onOpenSettings: { [weak self] in
                 self?.overlay.dismiss(restoreFocus: false, reason: "open settings")
-                self?.showSettings()
+                self?.settingsWindow.show()
             },
             onOpenSetup: { [weak self] in
                 self?.overlay.dismiss(restoreFocus: false, reason: "open setup")
@@ -155,10 +164,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: - Menu actions
-
-    func showSettings() {
-        settingsWindow.show()
-    }
 
     private func deleteAllHistory() async {
         thumbnails.removeAll()

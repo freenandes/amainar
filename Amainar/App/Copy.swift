@@ -133,7 +133,7 @@ enum Copy {
 
     enum NeverRecorded {
         static let section = String(localized: "Never recorded")
-        static let footer = String(localized: "Amainar never records, captures or shows these apps and windows. Adding an app also deletes its history.")
+        static let footer = String(localized: "Amainar never records, captures or shows these apps and windows. Adding an app also deletes its history and notes.")
         static let incognitoWindows = String(localized: "Incognito windows in Chromium browsers")
         static let incognitoWindowsHelp = String(localized: "Windows that Chrome, Edge, Brave or another Chromium browser says are incognito. Amainar asks each browser once you allow it in Automation settings. Safari and Firefox don't say: add them as apps to leave all their windows out.")
         static let restoreDefaults = String(localized: "Restore Defaults")
@@ -156,7 +156,7 @@ enum Copy {
         static let oneMonth = String(localized: "1 month")
         static let forever = String(localized: "Forever")
         static let alertTitle = String(localized: "Delete all history?")
-        static let alertMessage = String(localized: "Amainar will forget which windows you used and for how long. This can't be undone.")
+        static let alertMessage = String(localized: "Amainar will forget which windows you used and for how long. Your notes stay. This can't be undone.")
         static let alertDelete = String(localized: "Delete")
         static let alertCancel = String(localized: "Cancel")
     }
@@ -302,7 +302,7 @@ extension Copy {
     enum Card {
         static let hide = String(localized: "Hide This Window")
         static func alwaysExclude(_ app: String) -> String { String(localized: "Always Exclude \(app)") }
-        static func actionsHelp(_ app: String) -> String { String(localized: "Hide this window or exclude \(app)") }
+        static func actionsHelp(_ app: String) -> String { String(localized: "Add a note, hide this window or exclude \(app)") }
         static let inFocus = String(localized: "In focus")
         static func seconds(_ seconds: Int) -> String { String(localized: "\(seconds) s") }
         static func minutes(_ minutes: Int) -> String { String(localized: "\(minutes) min") }
@@ -313,5 +313,10 @@ extension Copy {
         static let untitled = String(localized: "Untitled window")
         static let minimized = String(localized: "Minimized")
         static let onThisDesktop = String(localized: "On this desktop")
+        static let addNote = String(localized: "Add Note")
+        static let editNote = String(localized: "Edit Note")
+        static let notePrompt = String(localized: "Where did you leave off?")
+        static let more = String(localized: "More")
+        static func charactersLeft(_ count: Int) -> String { String(localized: "\(count) left") }
     }
 }

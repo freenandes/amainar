@@ -5,7 +5,7 @@ import Foundation
 /// Gives each window a stable ID for as long as it exists, without private APIs.
 /// AX windows are identified by their AXUIElement (CFEqual), so IDs survive title changes and
 /// stay valid while the window is on another desktop. Windows only ScreenCaptureKit can see
-/// (desktops not visited since launch) are identified by their CGWindowID.
+/// (desktops not visited since launch) are identified by their CGWindowID, and keep their ID once you visit.
 ///
 /// It also holds the windows hidden from their card: not shown, captured or recorded for as long as they exist.
 @MainActor
@@ -28,12 +28,12 @@ final class WindowRegistry {
 
     private(set) var hiddenIDs: Set<UUID> = []
     /// Hidden while only ScreenCaptureKit could see them. When Accessibility first sees one of them (you visit
-    /// its desktop), that AX window takes the hidden state over, before anything records or shows it.
+    /// its desktop), that AX window takes over its ID and the hidden state, before anything records or shows it.
     private(set) var hiddenScreenCaptureWindows: Set<CGWindowID> = []
 
-    /// A window's frame and title, for matching it to a hidden ScreenCaptureKit window. Replaced in tests.
+    /// A window's frame and title, for matching it to a ScreenCaptureKit window. Replaced in tests.
     private let describe: (AXUIElement) -> (frame: CGRect, title: String)?
-    /// Where the hidden ScreenCaptureKit windows are now. Replaced in tests.
+    /// Where the ScreenCaptureKit windows are now. Replaced in tests.
     private let screenCaptureCandidates: (Set<CGWindowID>) -> [WindowMatcher.Candidate]
 
     init(
@@ -47,10 +47,11 @@ final class WindowRegistry {
     func id(for element: AXUIElement, pid: pid_t) -> UUID {
         let key = Key(element: element)
         if let id = ids[key] { return id }
-        let id = UUID()
+        let windowID = screenCaptureWindow(for: element, pid: pid)
+        let id = windowID.flatMap { screenCaptureIDs.removeValue(forKey: $0) } ?? UUID()
         ids[key] = id
         entriesByID[id] = Entry(id: id, element: element, pid: pid)
-        adoptHiddenScreenCaptureWindow(id: id, element: element, pid: pid)
+        if let windowID, hiddenScreenCaptureWindows.remove(windowID) != nil { hiddenIDs.insert(id) }
         return id
     }
 
@@ -144,14 +145,13 @@ final class WindowRegistry {
     // MARK: - Matching
 
     /// Only an on-screen window counts: an AX window seen for the first time is one whose desktop you just
-    /// switched to, so a hidden window on another desktop with the same frame can't take it over.
-    private func adoptHiddenScreenCaptureWindow(id: UUID, element: AXUIElement, pid: pid_t) {
-        guard !hiddenScreenCaptureWindows.isEmpty, let description = describe(element) else { return }
-        let window = WindowMatcher.Window(id: id, pid: pid, title: description.title, frame: description.frame, expectedOnScreen: true)
-        let candidates = screenCaptureCandidates(hiddenScreenCaptureWindows).filter { hiddenScreenCaptureWindows.contains($0.windowID) }
-        guard let windowID = WindowMatcher.match([window], to: candidates).matches[id] else { return }
-        hiddenIDs.insert(id)
-        hiddenScreenCaptureWindows.remove(windowID)
+    /// switched to, so a window on another desktop with the same frame can't pass for it.
+    private func screenCaptureWindow(for element: AXUIElement, pid: pid_t) -> CGWindowID? {
+        let known = hiddenScreenCaptureWindows.union(screenCaptureIDs.keys)
+        guard !known.isEmpty, let description = describe(element) else { return nil }
+        let window = WindowMatcher.Window(id: UUID(), pid: pid, title: description.title, frame: description.frame, expectedOnScreen: true)
+        let candidates = screenCaptureCandidates(known).filter { known.contains($0.windowID) }
+        return WindowMatcher.match([window], to: candidates).matches[window.id]
     }
 
     nonisolated static func frameAndTitle(_ element: AXUIElement) -> (frame: CGRect, title: String)? {

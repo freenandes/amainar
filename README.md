@@ -20,7 +20,8 @@ Your windows and history never leave your Mac. Amainar makes no network connecti
 
 - **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**) or click the menu bar icon: one card per open window, on every desktop (Space).
 - **Each card shows** the window's thumbnail, app, title, open document and focus time since Amainar started.
-- **Where you left off stands out.** The last window you were in on each desktop is at full strength; the rest are dimmed. Five desktops in use, five cards stand out.
+- **Where you left off stands out.** The last window you were in on each desktop is at full strength; the rest are dimmed.
+- **A note to yourself.** Point at a card, click **Add Note** and write where you left off, in up to 200 characters. It stays with its window, even when the app or Amainar restarts.
 - **Back in one click.** Click a card to raise that exact window, even on another desktop or minimized. Esc, the shortcut or a click on empty space closes the view.
 - **Keep a window out.** From a card's **…** button or right-click: **Hide This Window** until it closes, or **Always Exclude** its app. The header's **2 hidden** menu shows a hidden window again.
 - **Focus history** is recorded in the background and pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
@@ -55,6 +56,7 @@ On first launch, Amainar asks for two permissions and explains why:
 | What | Where | Notes |
 |---|---|---|
 | Focus history | `~/Library/Application Support/Amainar/focus-log.jsonl` | Per focus period: the app's bundle ID, a window ID that's new at each launch, start and end. Never titles, file names or paths. Kept a week by default; **Delete History…** in Settings › Privacy. |
+| Notes | `~/Library/Application Support/Amainar/notes.json` | What you wrote, the app's bundle ID and, to find the window again, its frame, when it was last open and fingerprints (SHA-256) of its title and file. Deleted a month after the window is gone. |
 | Settings | `defaults read dev.amainar.Amainar` | Shortcut, exclusions, thumbnails, history retention, card order, last Settings pane, last update check and its result. |
 | Thumbnails | Memory only | Gone when Amainar quits. |
 
@@ -101,19 +103,17 @@ AmainarTests/        unit tests, run inside the app
 scripts/             build, test and check
 ```
 
-Only Apple's frameworks: SwiftUI, AppKit, Accessibility, ScreenCaptureKit, ServiceManagement, and Carbon for the global shortcut.
+Only Apple's frameworks, including Carbon for the global shortcut.
 
 ## Worth knowing before you change things
 
 - **Sign with the same identity every time.** macOS ties the Accessibility and Screen Recording permissions to the signature: an ad-hoc build or another team is a new app, and your permissions stop applying. `--test` and `--adhoc` build a separate copy and unregister it afterwards.
 - **No debugger on the signed build.** Its hardened runtime keeps other processes from injecting code and borrowing Amainar's permissions, debuggers included.
-- **No App Sandbox, so no Mac App Store.** The Accessibility API doesn't work in the sandbox; Amainar ships as a download, not notarized: see [Installing](#installing).
+- **No App Sandbox, so no Mac App Store.** The Accessibility API doesn't work in the sandbox.
 - **Thumbnails are matched to windows by process, position, size and title.** The exact link would need a private API.
 - **Accessibility only sees the current desktop.** Amainar remembers windows as you visit desktops and lists the rest through ScreenCaptureKit.
 - **The shortcut is a standard macOS hotkey, so Amainar never sees your typing.** Keys macOS or another app already uses never reach it, and secure keyboard input (password fields, a stuck login window) blocks every app's hotkeys; Amainar's menu warns about that.
-- **macOS may refuse to bring a menu bar app forward**, so Amainar orders its windows to the front, and the view is a non-activating panel, like Spotlight.
 - **Diagnostics** never include what you type or window titles: `/usr/bin/log show --last 10m --predicate 'subsystem == "dev.amainar.Amainar"'`.
-- **Tests run inside the app** and share its settings; some open windows and simulate keypresses.
 
 ## Contributing
 

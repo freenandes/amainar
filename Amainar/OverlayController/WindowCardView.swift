@@ -5,36 +5,83 @@ struct WindowCardView: View {
     let thumbnail: CGImage?
     /// Behind: not the window you were last in on its desktop, so its thumbnail is dimmed.
     var isFaded: Bool
+    @Binding var note: String
+    @Binding var isEditingNote: Bool
     var action: () -> Void
     var onHide: () -> Void
     var onExcludeApp: () -> Void
 
     @State private var isHovered = false
+    @State private var isPressed = false
+
+    private var hasNote: Bool { isEditingNote || !note.isEmpty }
+    /// You're pointing at the card or writing on it.
+    private var isLifted: Bool { isHovered || isEditingNote }
 
     var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 5) {
-                thumbnailView
-                    .opacity(isFaded && !isHovered ? 0.6 : 1)
-                details
-                    .padding(10)
+        VStack(spacing: 0) {
+            windowButton
+            if hasNote {
+                CardNoteView(text: $note, isEditing: $isEditingNote)
+                    .padding([.horizontal, .bottom], 10)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: action)
             }
-            .padding(10)
-            .background { if isHovered { glass } }
-            .contentShape(Self.shape)
         }
-        .buttonStyle(CardButtonStyle())
+        .background { if isLifted { glass } }
+        .scaleEffect(isPressed ? 0.98 : 1)
         .overlay(alignment: .topTrailing) { actionsButton }
         .contextMenu { actions }
         .animation(.easeOut(duration: 0.12), value: isHovered)
         .onHover { isHovered = $0 }
+    }
+
+    /// The window's part of the card: a click goes to it.
+    private var windowButton: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 5) {
+                thumbnailView
+                    .opacity(isFaded && !isLifted ? 0.6 : 1)
+                CardDetails(card: card)
+                    .padding([.horizontal, .top], 10)
+                    .padding(.bottom, hasNote ? 6 : 20)
+            }
+            .padding([.horizontal, .top], 10)
+            .padding(Self.slack)
+            .contentShape(Self.shape.inset(by: Self.slack))
+        }
+        .buttonStyle(CardButtonStyle(isPressed: $isPressed))
+        .padding(-Self.slack)
+        .overlay(alignment: .trailingLastTextBaseline) { noteAccessory.padding(.trailing, 20) }
         .accessibilityLabel(accessibilityText)
+        .accessibilityAction(named: noteActionTitle) { isEditingNote = true }
         .accessibilityAction(named: Copy.Card.hide, onHide)
         .modifier(ExcludeAppAccessibilityAction(card: card, perform: onExcludeApp))
     }
 
+    /// At the end of the focus time's line, on its baseline: a way to start a note while you point at the card, then
+    /// how much still fits once it's nearly full.
+    @ViewBuilder private var noteAccessory: some View {
+        let left = WindowNote.maxLength - note.count
+        if isEditingNote, left <= 40 {
+            Text(Copy.Card.charactersLeft(left))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        } else if isHovered, !hasNote {
+            Button(Copy.Card.addNote) { isEditingNote = true }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityHidden(true) // the card itself carries this action
+        }
+    }
+
+    private var noteActionTitle: String { note.isEmpty ? Copy.Card.addNote : Copy.Card.editNote }
+
     /// Amainar doesn't recognize private browser windows, so any card can be taken out of the view.
     @ViewBuilder private var actions: some View {
+        Button(noteActionTitle, systemImage: "square.and.pencil") { isEditingNote = true }
+        Divider()
         Button(Copy.Card.hide, systemImage: "eye.slash", action: onHide)
         if card.canExcludeApp {
             Button(Copy.Card.alwaysExclude(card.appName), systemImage: "nosign", action: onExcludeApp)
@@ -42,8 +89,10 @@ struct WindowCardView: View {
     }
 
     private static let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+    /// A pressed card shrinks, but not away from a pointer at its edge: the button reaches this far past it.
+    private static let slack: CGFloat = 8
 
-    /// The card you're pointing at sits on glass, lifted off the sea.
+    /// A lifted card sits on glass, off the sea.
     @ViewBuilder private var glass: some View {
         if #available(macOS 26.0, *) {
             Color.clear
@@ -109,9 +158,20 @@ struct WindowCardView: View {
         .animation(.easeOut(duration: 0.2), value: thumbnail == nil)
     }
 
-    /// The app and where the window is, so it's recognizable at a glance, then the title, the file name and the
-    /// focus time. The title and file name are shown in full.
-    private var details: some View {
+    /// What VoiceOver reads: the card's text, app first.
+    private var accessibilityText: String {
+        [card.appName, card.title, card.documentName, isFaded ? nil : Copy.Card.inFocus, CardFormatting.focusSummary(card.focus)]
+            .compactMap { $0 }
+            .joined(separator: ". ")
+    }
+}
+
+/// The app and where the window is, so it's recognizable at a glance, then the title, the file name and the
+/// focus time. The title and file name are shown in full.
+private struct CardDetails: View {
+    let card: WindowCard
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 if let icon = card.appIcon {
@@ -141,15 +201,9 @@ struct WindowCardView: View {
             }
             Text(CardFormatting.focusSummary(card.focus))
                 .font(.subheadline.weight(.semibold))
+                .padding(.top, 5) // keeps "Add Note", on the same line, clear of the title
         }
         .foregroundStyle(.secondary)
-    }
-
-    /// What VoiceOver reads: the card's text, app first.
-    private var accessibilityText: String {
-        [card.appName, card.title, card.documentName, isFaded ? nil : Copy.Card.inFocus, CardFormatting.focusSummary(card.focus)]
-            .compactMap { $0 }
-            .joined(separator: ". ")
     }
 }
 
@@ -166,9 +220,12 @@ private struct ExcludeAppAccessibilityAction: ViewModifier {
     }
 }
 
+/// Tells the card it's pressed, so all of it shrinks, its note included.
 private struct CardButtonStyle: ButtonStyle {
+    @Binding var isPressed: Bool
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .onChange(of: configuration.isPressed) { isPressed = configuration.isPressed }
     }
 }

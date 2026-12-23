@@ -48,6 +48,15 @@ struct WindowRegistryTests {
         #expect(registry.hiddenScreenCaptureWindows.isEmpty) // taken over: no other window can claim it
     }
 
+    /// Listed by ScreenCaptureKit, then visited: the same window, so the same ID, and the same note on its card.
+    @Test func windowsKeepTheirIDOnceVisited() {
+        let registry = registry(candidates: [.init(windowID: 42, pid: 90_010, title: "Docs", frame: frame, isOnScreen: true)])
+        let id = registry.id(forScreenCaptureWindow: 42)
+        #expect(registry.id(for: AXUIElementCreateApplication(90_010), pid: 90_010) == id)
+        #expect(!registry.isHidden(id))
+        #expect(registry.id(forScreenCaptureWindow: 42) != id) // taken over: no other window can claim it
+    }
+
     @Test func otherWindowsDontTakeOverAHiddenOne() {
         // Still on its own desktop (off screen), even with the same frame and title.
         let offScreen = registry(candidates: [.init(windowID: 42, pid: 90_004, title: "Docs", frame: frame, isOnScreen: false)])
@@ -66,7 +75,7 @@ struct WindowRegistryTests {
         #expect(!moved.isHidden(moved.id(for: AXUIElementCreateApplication(90_007), pid: 90_007)))
     }
 
-    @Test func nothingIsReadWhenNoWindowIsHidden() {
+    @Test func nothingIsReadWhenScreenCaptureKitListedNoOtherWindow() {
         var reads = 0
         let registry = WindowRegistry(describe: { _ in reads += 1; return nil }, screenCaptureCandidates: { _ in [] })
         _ = registry.id(for: AXUIElementCreateApplication(90_008), pid: 90_008)
