@@ -5,10 +5,10 @@ import Testing
 
 @MainActor
 struct OverlayViewTests {
-    func card(_ index: Int, title: String, isOnOtherDesktop: Bool = false) -> WindowCard {
+    func card(_ index: Int, title: String, frame: CGRect = .zero, isOnOtherDesktop: Bool = false) -> WindowCard {
         WindowCard(window: CatalogWindow(
             id: UUID(), element: nil, pid: 1, bundleID: "com.example.\(index)", appName: "App \(index)", appIcon: nil,
-            title: title, document: nil, frame: .zero, isMinimized: false, isAppHidden: false,
+            title: title, document: nil, frame: frame, isMinimized: false, isAppHidden: false,
             isOnOtherDesktop: isOnOtherDesktop
         ), focus: WindowFocus(total: Double(index) * 600, lastFocus: .now, firstFocus: .now))
     }
@@ -48,12 +48,49 @@ struct OverlayViewTests {
         window.appearance = NSAppearance(named: .darkAqua)
         window.contentView = NSHostingView(rootView: OverlayView(
             model: model, shortcut: "⌃⌥⌘P", onSelect: { _ in }, onHide: { _ in }, onExcludeApp: { _ in },
-            onShowHidden: { _ in }, onShowAllHidden: {}, onDismiss: {}, onOpenSettings: {}, onOpenSetup: {},
+            onShowHidden: { _ in }, onDismiss: {}, onOpenSettings: {}, onOpenSetup: {},
             onOpenSystemSettings: { _ in }
         ))
         try await Task.sleep(for: .milliseconds(300))
         SettingsWindowTests.snapshot(window, "overlay")
         #expect(window.contentView?.fittingSize.width ?? 0 > 0)
+    }
+
+    /// Each display has the cards, the hidden windows and the empty state of its own windows, whatever the others have.
+    /// Renders the first two into $TMPDIR/AmainarSnapshots/display-*.png.
+    @Test func everyDisplayShowsItsOwnWindows() async throws {
+        let screens = [DisplayTests.laptop, DisplayTests.left, DisplayTests.above]
+        let onLaptop = [card(1, title: "Inbox", frame: DisplayTests.onLaptop)]
+        let onLeft = [
+            card(2, title: "Every display", frame: DisplayTests.onLeft),
+            card(3, title: "On another desktop of the same display", frame: DisplayTests.onLeft, isOnOtherDesktop: true),
+        ]
+        let hidden = card(4, title: "Hidden", frame: DisplayTests.onAbove)
+        let model = OverlayModel(cards: onLaptop + onLeft, thumbnails: [:], notice: nil, hiddenCards: [hidden], order: .mostFocus)
+        var view = OverlayView(
+            model: model, shortcut: "⌃⌥⌘P", onSelect: { _ in }, onHide: { _ in }, onExcludeApp: { _ in },
+            onShowHidden: { _ in }, onDismiss: {}, onOpenSettings: {}, onOpenSetup: {}, onOpenSystemSettings: { _ in }
+        )
+        var shown: [[UUID]] = []
+        for display in Display.all(screens) {
+            view.display = display
+            shown.append(view.cards.map(\.id))
+            #expect(view.hiddenCards.map(\.id) == (display.index == 2 ? [hidden.id] : []))
+            #expect(view.emptyState == (display.index == 2 ? .allHidden(count: 1) : nil))
+            guard display.index < 2 else { continue }
+            let window = TestWindows.make(CGRect(origin: .zero, size: screens[display.index].size))
+            defer { window.close() }
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.contentView = NSHostingView(rootView: view)
+            try await Task.sleep(for: .milliseconds(300))
+            SettingsWindowTests.snapshot(window, "display-\(display.index)")
+        }
+        #expect(shown == [onLaptop.map(\.id), onLeft.reversed().map(\.id), []])
+
+        // Unplug the monitors: the laptop has them all.
+        view.display = Display.all([DisplayTests.laptop])[0]
+        #expect(view.cards.count == 3)
+        #expect(view.hiddenCards.count == 1)
     }
 
     /// What you type goes to the card's note; Return keeps it, and so does Esc, without closing the view.
@@ -66,7 +103,7 @@ struct OverlayViewTests {
         defer { window.close() }
         window.contentView = NSHostingView(rootView: OverlayView(
             model: model, shortcut: nil, onSelect: { _ in }, onHide: { _ in }, onExcludeApp: { _ in },
-            onShowHidden: { _ in }, onShowAllHidden: {}, onDismiss: { dismissed = true }, onOpenSettings: {}, onOpenSetup: {},
+            onShowHidden: { _ in }, onDismiss: { dismissed = true }, onOpenSettings: {}, onOpenSetup: {},
             onOpenSystemSettings: { _ in }
         ))
         try await Task.sleep(for: .milliseconds(200))
@@ -97,14 +134,15 @@ struct OverlayViewTests {
                 let window = TestWindows.make(NSRect(x: 0, y: 0, width: 1512, height: 900))
                 defer { window.close() }
                 window.appearance = NSAppearance(named: .darkAqua)
-                window.contentView = NSHostingView(rootView: OverlayView(
+                let view = OverlayView(
                     model: model, shortcut: "⌃⌥⌘P", onSelect: { _ in }, onHide: { _ in }, onExcludeApp: { _ in },
-                    onShowHidden: { _ in }, onShowAllHidden: {}, onDismiss: {}, onOpenSettings: {}, onOpenSetup: {},
+                    onShowHidden: { _ in }, onDismiss: {}, onOpenSettings: {}, onOpenSetup: {},
                     onOpenSystemSettings: { _ in }
-                ))
+                )
+                window.contentView = NSHostingView(rootView: view)
                 try await Task.sleep(for: .milliseconds(300))
                 SettingsWindowTests.snapshot(window, "empty-\(state)-\(mode)")
-                #expect(model.emptyState != nil)
+                #expect(view.emptyState != nil)
             }
         }
     }

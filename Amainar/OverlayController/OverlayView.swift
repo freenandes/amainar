@@ -2,13 +2,14 @@ import SwiftUI
 
 struct OverlayView: View {
     @Bindable var model: OverlayModel
+    /// Where this view is. Every display has one, with the cards of its own windows.
+    var display = Display()
     /// e.g. "⌃⌥⌘P", shown in the close hint.
     var shortcut: String?
     var onSelect: (UUID) -> Void
     var onHide: (UUID) -> Void
     var onExcludeApp: (UUID) -> Void
     var onShowHidden: (UUID) -> Void
-    var onShowAllHidden: () -> Void
     var onDismiss: () -> Void
     var onOpenSettings: () -> Void
     var onOpenSetup: () -> Void
@@ -16,6 +17,13 @@ struct OverlayView: View {
 
     private static let cardSpacing: CGFloat = 10
     private let columns = [GridItem(.adaptive(minimum: 300), spacing: cardSpacing, alignment: .top)]
+
+    var cards: [WindowCard] { model.cards.filter { display.shows($0.frame) } }
+    var hiddenCards: [WindowCard] { model.hiddenCards.filter { display.shows($0.frame) } }
+    /// Nil while there are cards.
+    var emptyState: OverlayEmptyState? {
+        cards.isEmpty ? .reason(hasAccessibility: model.hasAccessibility, screenRecording: model.screenRecording, hiddenCount: hiddenCards.count) : nil
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -40,8 +48,8 @@ struct OverlayView: View {
             }
             .scrollIndicators(.automatic)
             .overlay {
-                if let emptyState = model.emptyState {
-                    EmptyStateView(state: emptyState, onShowAll: onShowAllHidden, onOpenSystemSettings: onOpenSystemSettings)
+                if let emptyState {
+                    EmptyStateView(state: emptyState, onShowAll: { hiddenCards.forEach { onShowHidden($0.id) } }, onOpenSystemSettings: onOpenSystemSettings)
                         .forgivesNearMisses(model)
                         .padding(.bottom, proxy.size.height * 0.12)
                 }
@@ -53,7 +61,7 @@ struct OverlayView: View {
 
     private func cards(in scroll: ScrollViewProxy) -> some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: Self.cardSpacing) {
-            ForEach(model.cards) { card in
+            ForEach(cards) { card in
                 WindowCardView(
                     card: card,
                     thumbnail: model.thumbnails[card.id],
@@ -90,14 +98,14 @@ struct OverlayView: View {
                 .forgivesNearMisses(model)
             HStack(spacing: 20) {
                 Group {
-                    if !model.cards.isEmpty {
+                    if !cards.isEmpty {
                         Text(subtitle)
                     }
-                    if model.cards.count > 1 {
+                    if cards.count > 1 {
                         sortPicker
                     }
-                    if !model.hiddenCards.isEmpty {
-                        HiddenWindowsMenu(cards: model.hiddenCards, onShow: onShowHidden, onShowAll: onShowAllHidden)
+                    if !hiddenCards.isEmpty {
+                        HiddenWindowsMenu(cards: hiddenCards, onShow: onShowHidden)
                     }
                 }
                 .forgivesNearMisses(model)
@@ -131,12 +139,12 @@ struct OverlayView: View {
     }
 
     private var subtitle: String {
-        model.cards.count == 1 ? Copy.Overlay.oneWindow : Copy.Overlay.windows(model.cards.count)
+        cards.count == 1 ? Copy.Overlay.oneWindow : Copy.Overlay.windows(cards.count)
     }
 
     /// The empty state then says what the thumbnails notice would.
     private var isMissingPermission: Bool {
-        if case .missingPermission = model.emptyState { true } else { false }
+        if case .missingPermission = emptyState { true } else { false }
     }
 }
 
@@ -223,7 +231,6 @@ private struct EmptyStateView: View {
 private struct HiddenWindowsMenu: View {
     let cards: [WindowCard]
     var onShow: (UUID) -> Void
-    var onShowAll: () -> Void
 
     var body: some View {
         Menu {
@@ -238,7 +245,7 @@ private struct HiddenWindowsMenu: View {
             }
             if cards.count > 1 {
                 Divider()
-                Button(Copy.Overlay.showAll, action: onShowAll)
+                Button(Copy.Overlay.showAll) { cards.forEach { onShow($0.id) } }
             }
         } label: {
             Text(Copy.Overlay.hidden(cards.count))

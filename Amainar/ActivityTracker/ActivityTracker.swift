@@ -30,7 +30,11 @@ final class ActivityTracker {
 
     private lazy var focusObserver = FocusObserver { [weak self] in self?.refresh() }
     private var tokens: [(NotificationCenter, NSObjectProtocol)] = []
-    private var suspensions: Set<String> = []
+    /// Called with every reason not to count focus now, when one comes or goes.
+    var onSuspensionsChange: ((Set<String>) -> Void)?
+    private var suspensions: Set<String> = [] {
+        didSet { onSuspensionsChange?(suspensions) }
+    }
     private var isIdle = false
 
     init(registry: WindowRegistry, history: FocusHistory) {

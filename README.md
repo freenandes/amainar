@@ -18,11 +18,11 @@ Your windows and history never leave your Mac. Amainar makes no network connecti
 
 ## What it does (features)
 
-- **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**) or click the menu bar icon: one card per open window, on every desktop (Space).
+- **Bird's-eye view.** Press the shortcut (default **⌃⌥⌘P**) or click the menu bar icon: every display shows a card for each of its windows, on every desktop (Space).
 - **Each card shows** the window's thumbnail, app, title, open document and focus time since Amainar started.
 - **Where you left off stands out.** The last window you were in on each desktop is at full strength; the rest are dimmed.
 - **A note to yourself.** Point at a card, click **Add Note** and write where you left off, in up to 200 characters. It stays with its window, even when the app or Amainar restarts.
-- **Back in one click.** Click a card to raise that exact window, even on another desktop or minimized. Esc, the shortcut or a click on empty space closes the view.
+- **Back in one click.** Click a card to raise that exact window, even on another desktop or minimized. Esc, the shortcut or a click on empty space closes the view; locking your Mac doesn't.
 - **Keep a window out.** From a card's **…** button or right-click: **Hide This Window** until it closes, or **Always Exclude** its app. The header's **2 hidden** menu shows a hidden window again.
 - **Focus history** is recorded in the background and pauses while you're idle (5 minutes), asleep, locked or on the screensaver.
 - **Private by default.** Keychain Access, Passwords and Amainar itself are never recorded or shown. Add your password manager, private browsers and any other app in Settings or from a card: **Amainar doesn't guess which apps are private.**

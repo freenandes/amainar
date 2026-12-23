@@ -58,11 +58,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UpdateCheck.shared.start()
         catalog.startLearningWindows()
         overlay.onDismiss = { [weak self] in
-            guard let self else { return }
-            session?.end()
-            session = nil
-            tracker.resume(Self.overlaySuspension)
+            self?.session?.end()
+            self?.session = nil
+            self?.tracker.resume(Self.overlaySuspension)
         }
+        tracker.onSuspensionsChange = { [overlay] in overlay.isAway = !$0.subtracting([Self.overlaySuspension]).isEmpty }
 
         NSApp.mainMenu = MainMenu.make()
         statusItem = StatusItemController(actions: .init(
@@ -137,7 +137,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onHide: { [weak session] id in session?.hideWindow(id) },
             onExcludeApp: { [weak session] id in session?.excludeApp(ofWindow: id) },
             onShowHidden: { [weak session] id in session?.showHiddenWindow(id) },
-            onShowAllHidden: { [weak session] in session?.showAllHiddenWindows() },
             onDismiss: { [weak self] in self?.overlay.dismiss(restoreFocus: true, reason: "clicked empty space") },
             onOpenSettings: { [weak self] in
                 self?.overlay.dismiss(restoreFocus: false, reason: "open settings")

@@ -1,5 +1,5 @@
+import AppKit
 import ApplicationServices
-import CoreGraphics
 
 /// Thin, typed wrappers around the Accessibility C API.
 enum AX {
@@ -55,14 +55,11 @@ enum AX {
         return CGRect(origin: position, size: size)
     }
 
-    /// The display a window is mostly on (its center), for Macs where each display has its own desktops.
-    static func display(of window: AXUIElement) -> CGDirectDisplayID? {
+    /// For Macs where each display has its own desktops.
+    @MainActor
+    static func display(of window: AXUIElement) -> Display? {
         guard let frame = frame(window) else { return nil }
-        var display = CGDirectDisplayID()
-        var count: UInt32 = 0
-        let center = CGPoint(x: frame.midX, y: frame.midY)
-        guard CGGetDisplaysWithPoint(center, 1, &display, &count) == .success, count > 0 else { return nil }
-        return display
+        return Display.all(NSScreen.screens.map(\.frame)).first { $0.shows(frame) }
     }
 
     static func isStandardWindow(_ element: AXUIElement) -> Bool {
