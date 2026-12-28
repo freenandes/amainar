@@ -30,8 +30,8 @@ targets:
       path: Amainar/Resources/Info.plist
       properties:
         CFBundleDisplayName: Amainar
-        CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "0.2.0"
+        CFBundleVersion: "2"
         LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.productivity
