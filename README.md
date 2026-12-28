@@ -6,7 +6,7 @@ It's a small macOS menu bar app for picking up where you left off. Amainar is Po
 
 Switching between apps all day makes it easy to lose the thread. This should help you take a break and focus on a pause and make it easy to return back to work. Open Amainar to show every open window at once. Each window should come with helpful details like how long you spent in each window, the last one you were in on each desktop, and more features to come [Amainar roadmap](https://github.com/users/freenandes/projects/2/views/1). Click on a window to go straight back to it and resume work.
 
-![Opening Amainar from the menu bar, sorting the window cards and clicking one to go back to that window](.github/readme/preview.gif)
+![Opening Amainar from the menu bar, sorting the cards, adding a note to one and clicking it to return](.github/readme/preview.avif)
 
 ## Important notes
 
