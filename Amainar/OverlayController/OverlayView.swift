@@ -113,7 +113,7 @@ struct OverlayView: View {
                 Group {
                     Text(shortcut.map(Copy.Overlay.closeHint) ?? Copy.Overlay.escToClose)
                         .foregroundStyle(.secondary)
-                    Button(Copy.Overlay.settings, action: onOpenSettings)
+                    Button(Copy.MenuItems.settings, action: onOpenSettings)
                         .buttonStyle(.bordered)
                         .keyboardShortcut(",", modifiers: .command)
                         .help(Copy.Overlay.settingsHelp)

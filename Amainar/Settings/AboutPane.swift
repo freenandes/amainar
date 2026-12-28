@@ -15,7 +15,7 @@ struct AboutPane: View {
             header
             Form {
                 Section(Copy.About.howTo) {
-                    RowLabel(title: Copy.About.openTitle, caption: openCaption)
+                    RowLabel(title: Copy.Shortcut.title, caption: openCaption)
                     RowLabel(title: Copy.About.backTitle, caption: Copy.About.backCaption)
                     RowLabel(title: Copy.About.hideTitle, caption: Copy.About.hideCaption)
                 }
@@ -23,6 +23,7 @@ struct AboutPane: View {
                     let bugReport = AboutLinks.bugReport(appVersion: Self.version, macOS: ProcessInfo.processInfo.operatingSystemVersion)
                     LinkRow(title: Copy.About.reportBug, symbol: "ladybug", url: bugReport)
                     LinkRow(title: Copy.About.contribute, symbol: "hands.clap", url: AboutLinks.repository)
+                    LinkRow(title: Copy.About.sponsor, symbol: "heart", url: AboutLinks.sponsor)
                     LinkRow(title: Copy.About.releaseNotes, symbol: "shippingbox", url: AboutLinks.releaseNotes)
                 }
             }

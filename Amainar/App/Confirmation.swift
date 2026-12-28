@@ -6,7 +6,7 @@ import AppKit
 /// action red and the more prominent of the two.
 @MainActor
 enum Confirmation {
-    static func destructiveAlert(message: String, informative: String, action: String, cancelTitle: String = Copy.History.alertCancel) -> NSAlert {
+    static func destructiveAlert(message: String, informative: String, action: String, cancelTitle: String = Copy.MenuItems.cancel) -> NSAlert {
         let alert = NSAlert()
         alert.messageText = message
         alert.informativeText = informative

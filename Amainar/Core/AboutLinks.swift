@@ -3,6 +3,7 @@ import Foundation
 /// The web pages Amainar links to. They open in the browser: Amainar itself doesn't connect to them.
 enum AboutLinks {
     static let repository = URL(string: "https://github.com/freenandes/amainar")!
+    static let sponsor = URL(string: "https://github.com/sponsors/freenandes")!
     /// The releases page, until there are release notes of their own.
     static let releaseNotes = repository.appending(path: "releases")
 

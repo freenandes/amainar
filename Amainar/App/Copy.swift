@@ -35,7 +35,6 @@ enum Copy {
         static func version(_ version: String) -> String { String(localized: "Version \(version)") }
         static let summary = String(localized: "Switching apps all day makes it easy to lose the thread. Amainar shows every open window and how long you spent in each, so you can go straight back.")
         static let howTo = String(localized: "How to use it")
-        static let openTitle = String(localized: "Show open windows")
         static func openCaption(shortcut: String) -> String { String(localized: "Press \(shortcut) or click the menu bar icon.") }
         static let backTitle = String(localized: "Go back to a window")
         static let backCaption = String(localized: "Click that window's card to return to your task.")
@@ -44,6 +43,7 @@ enum Copy {
         static let links = String(localized: "Useful links")
         static let reportBug = String(localized: "Report a bug")
         static let contribute = String(localized: "Contribute")
+        static let sponsor = String(localized: "Sponsor")
         static let releaseNotes = String(localized: "Release notes")
         static let copyright = String(localized: "© 2026 Pedro MC Fernandes. MIT License.")
     }
@@ -158,7 +158,6 @@ enum Copy {
         static let alertTitle = String(localized: "Delete all history?")
         static let alertMessage = String(localized: "Amainar will forget which windows you used and for how long. Your notes stay. This can't be undone.")
         static let alertDelete = String(localized: "Delete")
-        static let alertCancel = String(localized: "Cancel")
     }
 
     enum Onboarding {
@@ -264,7 +263,6 @@ extension Copy {
         static let title = String(localized: "Take a moment. Breathe.")
         static func closeHint(_ shortcut: String) -> String { String(localized: "\(shortcut) or Esc to close") }
         static let escToClose = String(localized: "Esc to close")
-        static let settings = String(localized: "Settings")
         static let settingsHelp = String(localized: "Amainar Settings (⌘,)")
         static let sort = String(localized: "Sort:")
         static let sortHelp = String(localized: "How the windows are sorted")
